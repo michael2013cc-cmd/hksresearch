@@ -25,7 +25,7 @@ from hkexradar.analyzers.ndr import NdrAnalyzer
 from hkexradar.analyzers.results import ResultsAnalyzer
 from hkexradar.analyzers.trading import TradingAnalyzer
 from hkexradar.analyzers.trading_status import TradingStatusAnalyzer
-from hkexradar.collector import load_snapshot, parse_payload
+from hkexradar.collector import latest_snapshot_path, load_snapshot, parse_payload
 from hkexradar.normalizer import normalize_all
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -65,7 +65,7 @@ def main() -> int:
     args = parser.parse_args()
     day = args.date
 
-    raw = parse_payload(load_snapshot(ROOT / "data" / "raw" / day / "announcements.json"))
+    raw = parse_payload(load_snapshot(latest_snapshot_path(ROOT / "data" / "raw" / day)))
     anns = normalize_all(raw)
     unmatched = collect_unmatched(anns)
 

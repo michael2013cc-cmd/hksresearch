@@ -21,7 +21,7 @@ from hkexradar.capital_brief import (
     render_brief,
     shares_for_market,
 )
-from hkexradar.collector import load_snapshot, parse_payload
+from hkexradar.collector import latest_snapshot_path, load_snapshot, parse_payload
 from hkexradar.marketdata import adv_turnover, adv_window, fetch_day, fetch_history
 from hkexradar.normalizer import normalize_all
 from hkexradar.pdf import download_pdf, extract_pages, extract_text, pdf_filename
@@ -58,7 +58,7 @@ def _evidence(facts_evidence: dict, keys: tuple[str, ...]) -> tuple[int | None, 
 
 
 def analyse(day: str) -> tuple[list[dict], dict]:
-    raw = parse_payload(load_snapshot(ROOT / "data" / "raw" / day / "announcements.json"))
+    raw = parse_payload(load_snapshot(latest_snapshot_path(ROOT / "data" / "raw" / day)))
     analyzer = CapitalActionsAnalyzer()
     anns = [ann for ann in normalize_all(raw) if analyzer.matches(ann)]
     ensure_pdfs(anns, ROOT / "data" / "raw" / day / "pdf")

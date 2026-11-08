@@ -14,7 +14,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from hkexradar.analyzers.trading_status import TradingStatusAnalyzer
-from hkexradar.collector import load_snapshot, parse_payload
+from hkexradar.collector import latest_snapshot_path, load_snapshot, parse_payload
 from hkexradar.htmltext import fetch_html_text
 from hkexradar.normalizer import normalize_all
 from hkexradar.pdf import download_pdf, extract_pages, pdf_filename
@@ -54,7 +54,7 @@ def load_pdf(url: str, news_id: str, pdf_dir: Path) -> tuple[list[tuple[int, str
 
 
 def analyse(day: str) -> tuple[list[dict], list[dict], dict]:
-    raw = parse_payload(load_snapshot(ROOT / "data" / "raw" / day / "announcements.json"))
+    raw = parse_payload(load_snapshot(latest_snapshot_path(ROOT / "data" / "raw" / day)))
     analyzer = TradingStatusAnalyzer()
     anns = [ann for ann in normalize_all(raw) if analyzer.matches(ann)]
     day_dir = ROOT / "data" / "raw" / day

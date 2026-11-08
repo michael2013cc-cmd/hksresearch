@@ -142,3 +142,13 @@ def next_snapshot_path(raw_dir: Path) -> Path:
     while (raw_dir / f"announcements.{index}.json").exists():
         index += 1
     return raw_dir / f"announcements.{index}.json"
+
+
+def latest_snapshot_path(raw_dir: Path) -> Path:
+    """当日最新快照：重跑日报会另存 announcements.2/3.json，分析必须读版本最高者。"""
+    index = 2
+    latest = raw_dir / "announcements.json"
+    while (raw_dir / f"announcements.{index}.json").exists():
+        latest = raw_dir / f"announcements.{index}.json"
+        index += 1
+    return latest

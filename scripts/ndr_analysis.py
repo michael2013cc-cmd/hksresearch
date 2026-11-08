@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
 from pathlib import Path
 
-from hkexradar.collector import load_snapshot, parse_payload
+from hkexradar.collector import latest_snapshot_path, load_snapshot, parse_payload
 from hkexradar.analyzers.ndr import Filing, NdrAnalyzer, filing_numbers, parse_filing
 from hkexradar.marketdata import adv_turnover, adv_window, fetch_day, fetch_history
 from hkexradar.ndr_brief import attach_market, build_alerts, load_thresholds, render_brief
@@ -75,7 +75,7 @@ def ensure_pdfs(anns, pdf_dir: Path) -> dict[str, str]:
 
 
 def analyse(day: str) -> tuple[list[dict], dict]:
-    raw = parse_payload(load_snapshot(ROOT / "data" / "raw" / day / "announcements.json"))
+    raw = parse_payload(load_snapshot(latest_snapshot_path(ROOT / "data" / "raw" / day)))
     anns = [a for a in normalize_all(raw) if a.doc_group == GROUP]
     statuses = ensure_pdfs(anns, ROOT / "data" / "raw" / day / "pdf")
 

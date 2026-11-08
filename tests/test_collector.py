@@ -111,3 +111,19 @@ def test_save_snapshot_is_written_verbatim(tmp_path: Path):
     payload = _payload([ROW])
     path = save_snapshot(payload, tmp_path / "announcements.json")
     assert json.loads(path.read_text(encoding="utf-8")) == payload
+
+
+def test_latest_snapshot_path_prefers_highest_version(tmp_path):
+    from hkexradar.collector import latest_snapshot_path
+
+    day_dir = tmp_path / "2026-11-08"
+    # 无任何快照 → 默认路径
+    assert latest_snapshot_path(day_dir) == day_dir / "announcements.json"
+
+    day_dir.mkdir()
+    (day_dir / "announcements.json").write_text("{}", encoding="utf-8")
+    assert latest_snapshot_path(day_dir) == day_dir / "announcements.json"
+
+    (day_dir / "announcements.2.json").write_text("{}", encoding="utf-8")
+    (day_dir / "announcements.3.json").write_text("{}", encoding="utf-8")
+    assert latest_snapshot_path(day_dir) == day_dir / "announcements.3.json"
