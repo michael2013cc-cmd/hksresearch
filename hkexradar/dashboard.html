@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HKEX 公告雷達</title>
+<style>
+  :root {
+    --bg: #f6f8fa; --card: #ffffff; --border: #d8dee4; --fg: #1f2328;
+    --muted: #656d76; --accent: #0969da;
+    --p0: #cf222e; --p0-bg: #ffebe9; --p1: #9a6700; --p1-bg: #fff8c5;
+    --p2: #656d76; --p2-bg: #f6f8fa;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 14px/1.5 system-ui, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 16px 20px 60px; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 10px 0 14px; }
+  h1 { font-size: 19px; margin: 0; }
+  h1 small { color: var(--muted); font-weight: 400; font-size: 12px; margin-left: 8px; }
+  header .grow { flex: 1; }
+  select, button, a.btn {
+    height: 30px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--card); color: var(--fg); font: inherit; cursor: pointer;
+  }
+  a.btn { display: inline-flex; align-items: center; text-decoration: none; }
+  a.btn:hover, button:hover { border-color: var(--accent); color: var(--accent); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+  .card .label { color: var(--muted); font-size: 12px; }
+  .card .value { font-size: 22px; font-weight: 600; }
+  .card.p0 .value { color: var(--p0); }
+  .card.p1 .value { color: var(--p1); }
+  .strip { background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+           padding: 10px 14px; margin-bottom: 14px; }
+  .strip h2 { font-size: 13px; margin: 0 0 8px; color: var(--p0); }
+  .strip .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border-radius: 6px; padding: 3px 8px; font-size: 12px; cursor: pointer;
+          background: var(--p0-bg); color: var(--p0); border: 1px solid transparent; }
+  .chip:hover { border-color: var(--p0); }
+  details.fam { background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+                margin-bottom: 12px; overflow: hidden; }
+  details.fam > summary { cursor: pointer; padding: 10px 14px; display: flex; align-items: center;
+                          gap: 10px; list-style: none; user-select: none; }
+  details.fam > summary::-webkit-details-marker { display: none; }
+  .fam-badge { background: var(--accent); color: #fff; border-radius: 6px;
+               padding: 2px 8px; font-size: 12px; font-weight: 600; }
+  .fam-name { font-weight: 600; }
+  .fam-counts { color: var(--muted); font-size: 12px; }
+  .fam-counts b.p0 { color: var(--p0); }
+  .fam-counts b.p1 { color: var(--p1); }
+  .prio { margin-left: auto; color: var(--muted); font-size: 12px; }
+  .table-wrap { overflow-x: auto; padding: 0 6px 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 500; font-size: 12px;
+       padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr.ev { cursor: pointer; }
+  tr.ev:hover { background: var(--bg); }
+  .badge { display: inline-block; border-radius: 6px; padding: 1px 7px; font-size: 12px; font-weight: 600; }
+  .b-p0 { background: var(--p0-bg); color: var(--p0); }
+  .b-p1 { background: var(--p1-bg); color: var(--p1); }
+  .b-p2 { background: var(--p2-bg); color: var(--p2); }
+  .code { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .sum { color: var(--muted); }
+  .drawer-mask { position: fixed; inset: 0; background: rgba(31,35,40,.45); display: none; }
+  .drawer { position: fixed; top: 0; right: -480px; width: 460px; max-width: 100vw; height: 100vh;
+            background: var(--card); border-left: 1px solid var(--border);
+            transition: right .18s ease; padding: 16px 18px; overflow-y: auto; }
+  .drawer.open { right: 0; }
+  .drawer .close { float: right; }
+  .drawer h3 { margin: 4px 0 2px; font-size: 16px; }
+  .drawer .meta { color: var(--muted); font-size: 12px; margin-bottom: 10px; }
+  .facts { width: 100%; font-size: 12px; }
+  .facts td { padding: 5px 6px; }
+  .facts .k { color: var(--muted); white-space: nowrap; }
+  .quote { color: var(--fg); }
+  .empty { color: var(--muted); padding: 10px 0; }
+  .foot { color: var(--muted); font-size: 12px; margin-top: 18px; }
+  @media (max-width: 640px) { .drawer { width: 100vw; right: -100vw; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>港交所公告雷達<small>跨族可視化 · 按主族優先級分類</small></h1>
+    <div class="grow"></div>
+    <select id="date" aria-label="選擇日期"></select>
+    <a class="btn" id="report-link" href="#" target="_blank" rel="noopener">當日報告</a>
+    <button id="refresh" type="button">刷新</button>
+  </header>
+
+  <section class="cards" aria-label="概覽">
+    <div class="card"><div class="label">事件總數</div><div class="value" id="ov-total">—</div></div>
+    <div class="card p0"><div class="label">P0 當日必看</div><div class="value" id="ov-p0">—</div></div>
+    <div class="card p1"><div class="label">P1 關注</div><div class="value" id="ov-p1">—</div></div>
+    <div class="card"><div class="label">覆蓋事件族</div><div class="value" id="ov-fam">—</div></div>
+    <div class="card"><div class="label">未路由（兜底）</div><div class="value" id="ov-un">—</div></div>
+  </section>
+
+  <section class="strip" aria-label="P0 事件">
+    <h2>P0 必看（跨族）</h2>
+    <div class="row" id="p0-strip"></div>
+  </section>
+
+  <main id="families" aria-live="polite"></main>
+
+  <section class="strip" aria-label="兜底清單">
+    <h2>兜底清單（未路由公告 · 每週人工歸類）</h2>
+    <div id="unclassified"></div>
+  </section>
+
+  <div class="foot" id="foot"></div>
+</div>
+
+<div class="drawer-mask" id="mask"></div>
+<aside class="drawer" id="drawer" aria-label="事件詳情">
+  <button class="close" id="drawer-close" type="button">關閉</button>
+  <div id="drawer-body"></div>
+</aside>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+let currentDate = null;
+
+function badge(level) {
+  const span = document.createElement("span");
+  span.className = "badge b-" + level.toLowerCase();
+  span.textContent = level;
+  return span;
+}
+
+async function loadDates() {
+  const res = await fetch("/api/dates");
+  const data = await res.json();
+  const select = $("date");
+  select.innerHTML = "";
+  for (const day of data.dates) {
+    const option = document.createElement("option");
+    option.value = day; option.textContent = day;
+    select.appendChild(option);
+  }
+  return data.dates;
+}
+
+function eventRow(ev) {
+  const tr = document.createElement("tr");
+  tr.className = "ev";
+  const cells = [
+    ev.time, null, ev.code, ev.name, ev.type, ev.summary || ev.title,
+  ];
+  const tdTime = document.createElement("td"); tdTime.textContent = ev.time; tr.appendChild(tdTime);
+  const tdLevel = document.createElement("td"); tdLevel.appendChild(badge(ev.level)); tr.appendChild(tdLevel);
+  const tdCode = document.createElement("td"); tdCode.className = "code"; tdCode.textContent = ev.code; tr.appendChild(tdCode);
+  const tdName = document.createElement("td"); tdName.textContent = ev.name; tr.appendChild(tdName);
+  const tdType = document.createElement("td"); tdType.textContent = ev.type; tr.appendChild(tdType);
+  const tdSum = document.createElement("td"); tdSum.className = "sum"; tdSum.textContent = ev.summary || ev.title; tr.appendChild(tdSum);
+  tr.addEventListener("click", () => openEvent(ev.event_id));
+  return tr;
+}
+
+function familySection(fam) {
+  const details = document.createElement("details");
+  details.className = "fam"; details.open = true;
+  const summary = document.createElement("summary");
+  const badge = document.createElement("span");
+  badge.className = "fam-badge"; badge.textContent = fam.label;
+  const name = document.createElement("span"); name.className = "fam-name";
+  const counts = document.createElement("span"); counts.className = "fam-counts";
+  counts.innerHTML = `共 ${fam.total} · <b class="p0">P0 ${fam.p0}</b> · <b class="p1">P1 ${fam.p1}</b>`;
+  const prio = document.createElement("span"); prio.className = "prio";
+  summary.appendChild(badge); summary.appendChild(name); summary.appendChild(counts); summary.appendChild(prio);
+  details.appendChild(summary);
+
+  const wrap = document.createElement("div"); wrap.className = "table-wrap";
+  const table = document.createElement("table");
+  const thead = document.createElement("thead");
+  thead.innerHTML = "<tr><th>時間</th><th>級別</th><th>代碼</th><th>公司</th><th>類型</th><th>摘要</th></tr>";
+  const tbody = document.createElement("tbody");
+  for (const ev of fam.events) tbody.appendChild(eventRow(ev));
+  table.appendChild(thead); table.appendChild(tbody); wrap.appendChild(table);
+  details.appendChild(wrap);
+  return details;
+}
+
+function render(payload) {
+  $("ov-total").textContent = payload.overview.total;
+  $("ov-p0").textContent = payload.overview.p0;
+  $("ov-p1").textContent = payload.overview.p1;
+  $("ov-fam").textContent = payload.overview.families;
+  $("ov-un").textContent = payload.overview.unclassified;
+  $("report-link").href = "/report/" + payload.date + "-hkex-daily.md";
+
+  const strip = $("p0-strip"); strip.innerHTML = "";
+  if (!payload.p0_events.length) strip.textContent = "無 P0 事件。";
+  for (const ev of payload.p0_events) {
+    const chip = document.createElement("span"); chip.className = "chip";
+    chip.textContent = `${ev.time} ${ev.code} ${ev.name} ${ev.type}`;
+    chip.addEventListener("click", () => openEvent(ev.event_id));
+    strip.appendChild(chip);
+  }
+
+  const main = $("families"); main.innerHTML = "";
+  if (!payload.families.length) {
+    const empty = document.createElement("div"); empty.className = "empty";
+    empty.textContent = "該日期無事件（先運行 run_daily.py）。";
+    main.appendChild(empty);
+  }
+  for (const fam of payload.families) main.appendChild(familySection(fam));
+
+  const un = $("unclassified"); un.innerHTML = "";
+  if (!payload.unclassified.length) { un.textContent = "無未路由公告。"; }
+  else {
+    const text = document.createElement("div"); text.className = "sum";
+    text.textContent = payload.unclassified.length + " 條，樣例：" +
+      payload.unclassified.slice(0, 5).map(r => `${r.code} ${r.name} ${r.title}`).join("；") + "…";
+    un.appendChild(text);
+  }
+  $("foot").textContent = `數據來源：data/events.db（${payload.date}）· 級別口徑 P0≥90 / P1≥70 · 點擊事件行查看事實與引文`;
+}
+
+async function loadDay(day) {
+  currentDate = day;
+  const res = await fetch("/api/day?date=" + encodeURIComponent(day));
+  const payload = await res.json();
+  render(payload);
+}
+
+async function openEvent(id) {
+  const res = await fetch("/api/event?id=" + encodeURIComponent(id));
+  const detail = await res.json();
+  const ev = detail.event;
+  const body = $("drawer-body");
+  body.innerHTML = "";
+  const h = document.createElement("h3");
+  h.textContent = `${ev.code} ${ev.name} · ${ev.type}`;
+  const meta = document.createElement("div"); meta.className = "meta";
+  meta.textContent = `${ev.family} · ${ev.time} · 級別 ${ev.level}`;
+  body.appendChild(h); body.appendChild(meta);
+  const sum = document.createElement("div"); sum.textContent = ev.summary || ev.title;
+  body.appendChild(sum);
+
+  if (detail.facts.length) {
+    const wrap = document.createElement("div"); wrap.className = "table-wrap";
+    const table = document.createElement("table"); table.className = "facts";
+    table.innerHTML = "<thead><tr><th>事實</th><th>值</th><th>頁</th><th>引文</th></tr></thead>";
+    const tbody = document.createElement("tbody");
+    for (const fact of detail.facts) {
+      const tr = document.createElement("tr");
+      const tdK = document.createElement("td"); tdK.className = "k"; tdK.textContent = fact.key;
+      const tdV = document.createElement("td"); tdV.textContent = fact.value;
+      const tdP = document.createElement("td"); tdP.className = "code"; tdP.textContent = fact.page ?? "—";
+      const tdQ = document.createElement("td"); tdQ.className = "quote"; tdQ.textContent = fact.quote || "—";
+      tr.appendChild(tdK); tr.appendChild(tdV); tr.appendChild(tdP); tr.appendChild(tdQ);
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody); wrap.appendChild(table); body.appendChild(wrap);
+  }
+  if (ev.url) {
+    const link = document.createElement("a");
+    link.href = ev.url; link.target = "_blank"; link.rel = "noopener";
+    link.textContent = "原文（披露易）";
+    body.appendChild(document.createElement("br")); body.appendChild(link);
+  }
+  $("drawer").classList.add("open");
+  $("mask").style.display = "block";
+}
+
+function closeDrawer() {
+  $("drawer").classList.remove("open");
+  $("mask").style.display = "none";
+}
+
+$("drawer-close").addEventListener("click", closeDrawer);
+$("mask").addEventListener("click", closeDrawer);
+$("date").addEventListener("change", (e) => loadDay(e.target.value));
+$("refresh").addEventListener("click", async () => {
+  await loadDates();
+  if (!currentDate && $("date").options.length) {
+    await loadDay($("date").options[0].value);
+  } else if (currentDate) {
+    await loadDay(currentDate);
+  }
+});
+
+(async function init() {
+  const dates = await loadDates();
+  if (dates.length) await loadDay(dates[0]);
+})();
+</script>
+</body>
+</html>

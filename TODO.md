@@ -54,8 +54,9 @@
 
 ## 3. 每日运维习惯（已可用，无需开发）
 
-- [ ] 每日收盘后：`python -m hkexradar.run --date <day> --from-time 16:00`（可配 DEEPSEEK_API_KEY 提升摘要质量）
-- [ ] 族简报按需：`governance_analysis.py` / `trading_status_analysis.py` / `capital_analysis.py` / `ndr_analysis.py`（均需 `PYTHONPATH=.`）
+- [ ] 每日收盘后：`python scripts/run_daily.py --date <day>`（一条命令全链路；可配 DEEPSEEK_API_KEY 提升日报摘要）
+- [ ] 打开仪表盘：`python scripts/dashboard.py` → 浏览器 127.0.0.1:8321，按族分类浏览当日事件，点击行看事实引文
+- [ ] 族简报按需：`governance_analysis.py` / `trading_status_analysis.py` / `capital_analysis.py` / `ndr_analysis.py` 等（均需 `PYTHONPATH=.`）
 - [ ] Windows 终端乱码：`export PYTHONIOENCODING=utf-8`；事件库出错可删 `data/events.db*` 重建（快照与 PDF 缓存保留，重跑秒级）
 - [ ] 提交纪律：测试全绿 + `git diff | grep sk-` 无泄漏 + 一族一提交
 

@@ -195,6 +195,20 @@ PYTHONPATH=. python scripts/unclassified_report.py --date 2026-10-30 # 未路由
 - runner 把每步结果写入事件库 `runs` 表（counts + errors），失败不中断其余步骤；每日完成自动备份 `data/backup/events-<date>.db`（sqlite backup API，WAL 安全）。
 - 定时任务见 `scripts/run_daily.py` 文件头注释（Windows 任务计划程序 / cron 示例）；CI（GitHub Actions）在 push/PR 时跑测试 + 密钥扫描 + fixture 离线回放冒烟。
 
+## 可视化仪表盘（P5）
+
+```bash
+python scripts/dashboard.py            # 默认 127.0.0.1:8321，自动开浏览器
+python scripts/dashboard.py --port 9000 --no-browser
+```
+
+- 零新增依赖（标准库 `http.server`），只读 `data/events.db` 与 `data/unclassified/`，不改动任何数据。
+- 按事件族分类组织：**停復牌 110 → 交易 100 → 業績 90 → 資本動作 80 → 治理 70 → 股息 60 → NDR 50**，各族可折叠，表头显示 P0/P1/总数。
+- 顶部概览卡（事件总数 / P0 / P1 / 覆盖族 / 未路由）+ **P0 必看跨族条**（红色 chip，点击直达详情）。
+- 点击任意事件行 → 右侧抽屉展示**事实明细**（key/value/页码/原文引文）与披露易原文链接——所有族共用 `base.py` 证据契约。
+- 日期下拉按库内日期倒序（跑完 `run_daily.py` 刷新即可看到新一天）；「當日報告」按钮直达日报 Markdown。
+- 安全：仅绑定 127.0.0.1；`/report/` 白名单校验 + 目录穿越防护。
+
 ## 行情數據與市值/成交額歸一（P2b）
 
 資本動作與 NDR 簡報默認會抓取港交所官方每日行情，把「募資額」「回購金額」換算成佔市值比例和當日成交額倍數：

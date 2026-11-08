@@ -193,7 +193,7 @@ class EventStore:
 
     def events_for_day(self, day: str, code: str | None = None) -> list[dict]:
         sql = (
-            "SELECT e.*, d.name, d.published_at, d.title, d.tags "
+            "SELECT e.*, d.name, d.published_at, d.title, d.tags, d.url "
             "FROM events e JOIN documents d ON d.news_id = e.news_id "
             "WHERE substr(d.published_at, 1, 10) = ?"
         )

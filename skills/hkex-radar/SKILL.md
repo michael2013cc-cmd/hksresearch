@@ -68,6 +68,9 @@ python scripts/run_daily.py --date 2026-10-30
 PYTHONPATH=. python scripts/daily_digest.py --date 2026-10-30       # 跨族大事记
 PYTHONPATH=. python scripts/unclassified_report.py --date 2026-10-30 # 未路由公告清单
 
+# 本地可视化仪表盘（127.0.0.1:8321，按族分类浏览，点击事件看事实引文）
+python scripts/dashboard.py
+
 # 不联网/不取行情（市值、成交额列留空）
 PYTHONPATH=. python scripts/capital_analysis.py --date 2026-10-30 --no-market
 PYTHONPATH=. python scripts/ndr_analysis.py --date 2026-10-30 --no-market

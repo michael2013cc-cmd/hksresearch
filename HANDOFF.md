@@ -1,6 +1,6 @@
 # HKEX 公告雷达 · 交接说明
 
-> 状态时间：2026-11-08　｜　分支：`master`　｜　最新功能提交：P5 收尾　｜　测试：261 passed　｜　**路线图全部完成**
+> 状态时间：2026-11-08　｜　分支：`master`　｜　最新功能提交：可视化仪表盘　｜　测试：269 passed　｜　**路线图全部完成**
 
 本文档面向第一次接手这个仓库的人。读完应能在 15 分钟内跑起来，并知道下一步该做什么。日常用法见 [README.md](README.md)，设计细节见 [架构设计](docs/superpowers/specs/2026-11-01-hkex-radar-architecture-design.md)。
 
@@ -93,6 +93,7 @@ PYTHONPATH=. python scripts/trading_status_analysis.py --date 2026-10-30
 - **261** 项测试全部通过。
 - **2026-10-30 全链路**：runner 十步全部成功（七族 + 兜底清单 + 大事记 + 备份）；跨族大事记 454 事件（P0 21/P1 25），links 补链幂等；事件库备份 WAL 安全。
 - **CI**：GitHub Actions（py3.10/3.11 矩阵：pytest + 密钥扫描 + fixture 离线回放冒烟）；`pyproject` 放宽至 >=3.10（实测通过）；新增 `data/fixtures/2026-10-30.json`（627KB 全天快照，覆盖七个新族的真实版式）。
+- **可视化仪表盘**：`python scripts/dashboard.py` → 127.0.0.1:8321；按族分类（优先级排序）浏览当日事件、P0 跨族条、事件详情抽屉（facts 页码/引文/原文链接）；零新增依赖，只读库。
 - **2026-10-30 交易族**：54 事件（32 标签命中 + 标题兜底，2 条表决结果公告跳过）；P0 = 順豐房託 VSA 建議出售（代价未定，真实缺失）+ 哈爾濱銀行出售 人民幣 929.57 億；P1 = 9（創輝珠寶 19.4 百萬收購 55%、兗礦美元 7.5 億上限修訂、哈工 4.248 億收購 51% 等）；分類抽查 ≥90% 正確，代价缺失均帶 warning（quiet 進展類 20 條不计失败）。
 - **2026-10-30 股息族**：31 份命中 → 31 事件；P1×1 = 順豐房託中期股息較上期 -97%（VSA 出售連鎖，與特別分派 3.17 HKD 同結構）；股息率列 HKD 計價 7 條（AGX 1.40%、安碩中國 2.59%、中銀香港 0.57% 等），RMB/USD 留空；「有待公佈」金額 9 條顯式 warning。
 - **2026-10-30 业绩族**：42 事件（37 有财务数字）；P0×2 盈警（02421 地产、08279 彩票，带原因句）；P1×6 全部真实（01030 +47%、01171 兗礦 +73%、03908 +125%、01528/08293 扭亏等）；表格切列垃圾与误判扭亏已修复并加免疫。
@@ -126,6 +127,8 @@ hkexradar/                     # 包本体
     dividend.py                # 股息/分派事件族（P3d）
     results.py                 # 业绩/盈警事件族（P4）
     digest.py                  # 跨族大事记（P5）
+    dashboard.py               # 本地可视化仪表盘（P5）
+    dashboard.html             # 仪表盘单页 UI
   ndr_brief.py                 # NDR 告警与简报
   capital_brief.py             # 资本动作告警与简报
   trading_status_brief.py      # 停复牌去重、P0 告警与简报
@@ -145,6 +148,7 @@ scripts/                       # 薄封装，必须 PYTHONPATH=.
   unclassified_report.py       # 未路由公告清单（P5 兜底）
   daily_digest.py              # 跨族大事记 + links 补链（P5）
   run_daily.py                 # 每日全链路 runner + 备份 + runs 日志（P5）
+  dashboard.py                 # 可视化仪表盘启动器（P5）
   fetch_fixture.py             # 把某天快照写入 data/fixtures/
 
 config/
