@@ -1,6 +1,6 @@
 # HKEX 公告雷达 · 交接说明
 
-> 状态时间：2026-11-08　｜　分支：`master`　｜　最新功能提交：`282b50c`　｜　测试：155 passed
+> 状态时间：2026-11-08　｜　分支：`master`　｜　最新功能提交：P3b 治理事件族　｜　测试：184 passed
 
 本文档面向第一次接手这个仓库的人。读完应能在 15 分钟内跑起来，并知道下一步该做什么。日常用法见 [README.md](README.md)，设计细节见 [架构设计](docs/superpowers/specs/2026-11-01-hkex-radar-architecture-design.md)。
 
@@ -81,8 +81,8 @@ PYTHONPATH=. python scripts/trading_status_analysis.py --date 2026-10-30
 | P2a | 资本动作分析器（配售/供股/可转债/合并） | 已完成 |
 | P2b | 官方日行情、市值/成交额归一 | 已完成 |
 | P3a | 停复牌（PDF 公司公告 + HTML 交易所通告） | 已完成 |
-| P3b | 治理（董事/CFO/公司秘书/核数师/委员会） | **下一步** |
-| P2c | 20 日 ADV 批量接入 | 待做 |
+| P3b | 治理（董事/CFO/公司秘书/核数师/委员会） | 已完成 |
+| P2c | 20 日 ADV 批量接入 | **下一步** |
 | P3c | 交易（须予披露/关连） | 待做 |
 | P3d | 股息/分派 | 待做 |
 | P4 | 业绩/盈警 + 财务事实库 | 待做 |
@@ -90,10 +90,11 @@ PYTHONPATH=. python scripts/trading_status_analysis.py --date 2026-10-30
 
 已验收基线：
 
-- **155** 项测试全部通过。
+- **184** 项测试全部通过（155 原有 + 29 治理）。
 - **2026-10-30 停复牌**：15 份命中 → 12 个唯一事件，全部 P0；3 份交易所通告被同日同状态的公司公告去重；复牌日与原停牌日不再混淆。
 - **2026-10-30 NDR**：128/128 份解析，分类与明细、回購金额、注销管道均落库。
 - **2026-10-30 资本动作**：配售/供股/终止等事件出简报并写事件库。
+- **2026-10-30 治理**：104 份命中 → 158 事件（含 34 份例行董事名单，P2）；P0 = 2 个核数师变动（01498 立信德豪辞任、02473 罗兵咸永道解聘，均带继任）、P1 = 6 个高管离任无继任（阳光 100 CFO 韓斌、天津银行董事长于建忠〔吴洪涛代行〕、中播数据行政总裁、南京熊猫总经理、有赞联席公司秘书、意力国际公司秘书），人员/生效日/继任/代行/分歧字段全部带原文引文与页码。
 - **2026-10-29 / 10-28 行情**：主板约 16.8k 条、GEM 约 311 条，均可解析。
 
 ## 4. 目录地图
@@ -115,14 +116,17 @@ hkexradar/                     # 包本体
     ndr.py                     # NDR 事件族
     capital.py                 # 资本动作事件族
     trading_status.py          # 停复牌事件族
+    governance.py              # 治理事件族（P3b）
   ndr_brief.py                 # NDR 告警与简报
   capital_brief.py             # 资本动作告警与简报
   trading_status_brief.py      # 停复牌去重、P0 告警与简报
+  governance_brief.py          # 治理去重、P0/P1 告警与简报
 
 scripts/                       # 薄封装，必须 PYTHONPATH=.
   ndr_analysis.py
   capital_analysis.py
   trading_status_analysis.py
+  governance_analysis.py
   fetch_fixture.py             # 把某天快照写入 data/fixtures/
 
 config/
@@ -131,10 +135,11 @@ config/
   category_prior.yaml          # 类别先验
   analyzers/ndr.yaml           # NDR 告警阈值
   analyzers/capital.yaml       # 资本动作告警阈值
+  analyzers/governance.yaml    # 治理告警阈值
 
-tests/                         # 155 项，全部离线
+tests/                         # 184 项，全部离线
 data/fixtures/2026-09-08.json  # 唯一入库的全天快照，用于离线回放
-skills/hkex-radar/             # 可安装的 Qoder 技能（SKILL.md + 4 份参考手册）
+skills/hkex-radar/             # 可安装的 Qoder 技能（SKILL.md + 5 份参考手册）
 
 data/raw/                      # gitignored：快照、PDF、HTML 缓存
 data/cache/                    # gitignored：行情与 LLM 缓存
@@ -244,18 +249,17 @@ for row in con.execute('''
 
 ## 10. 下一步怎么做
 
-### P3b 治理事件族（建议下一项）
+### P3b 治理事件族（已完成，2026-11-08）
 
-原因：10-30 标签粗算治理约 71 条，是未覆盖族里最大的一块；核数师辞任、CEO/CFO 离任属于高时效事件。
+已实现 `hkexradar/analyzers/governance.py` + `governance_brief.py` + `scripts/governance_analysis.py`：
 
-建议范围：
+- 动作：辭任/解任/委任/調任/退任/續聘/重選/名單；复合公告每个变动一个事件。
+- 告警：核数师辞任/解聘 P0；董事长/CEO/CFO/公司秘书离任无继任 P1；其余 P2。
+- 抽取含别名映射（季蕾女士（「季女士」））、中文数字日期、代行、分歧确认、括号插入语与履历段免疫。
+- 10-30 验收：104 份命中 → 158 事件；P0 = 01498 立信德豪辞任 + 02473 罗兵咸永道解聘；P1 = 韓斌(CFO)/于建忠(董事长，吴洪涛代行)/鄒藝峰(CEO)/胡大立(总经理)/鄭程傑(联席公司秘书)/廖翠芳(公司秘书)，全部带页码引文。
+- 细节见 `references/governance-playbook.md`；改抽取规则前先过该手册第 5 节「免疫清单」。
 
-- 标签：`更換董事/重要職能`、`更換審核/薪酬/提名委員會成員`、`更換公司秘書`、`更換核數師`、`董事名單`。
-- 抽取：角色、姓名、离任原因、继任者、生效日；核数师更换单独标记。
-- 告警：核数师辞任/罢免 P0；CEO/CFO/公司秘书离任且无继任 P1；普通董事变动 P2。
-- 验收：用 2026-10-30 的治理公告人工核对，分类与角色抽取准确率 ≥90%，全部有页码/引文。
-
-### 其余顺序
+### 下一项：P2c（20 日 ADV）
 
 1. **P2c**：批量抓近 20 个交易日行情，把 ADV 接入 NDR/资本简报，替代单日成交额倍数。
 2. **P3c 交易**：须予披露/主要/非常重大/关连交易；代价/市值、关连属性；四项规模比率需财务基数，先做近似并明确标注。
@@ -293,7 +297,7 @@ for row in con.execute('''
 
 ## 12. 接手检查表
 
-- [ ] `python -m pytest tests` → 155 passed。
+- [ ] `python -m pytest tests` → 184 passed。
 - [ ] 离线回放命令能生成日报。
 - [ ] 能说清「全市场日报」与「事件族专项」两条链路的区别。
 - [ ] 知道族脚本依赖 `data/raw/<day>/announcements.json`，需要先采集。

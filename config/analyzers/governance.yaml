@@ -1,0 +1,3 @@
+thresholds:
+  p0_materiality: 90   # 核數師辭任/解聘（materiality=100）
+  p1_materiality: 70   # 董事長/CEO/CFO/公司秘書離任且無繼任（materiality=80）

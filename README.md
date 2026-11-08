@@ -107,6 +107,23 @@ PYTHONPATH=. python scripts/trading_status_analysis.py --date 2026-10-30
 - 生效時間優先取與當前狀態匹配的日期，例如復牌公告同時提到原停牌日與復牌日時，只取復牌日。
 - HTML 交易所通告正文抽取後緩存於 `data/raw/YYYY-MM-DD/html/`；PDF 公司公告緩存於 `pdf/`。
 
+## 治理事件族（P3b）
+
+掃描「公告及通告」中治理標籤（更換董事/重要行政職能、更換審核/薪酬/提名委員會成員、更換公司秘書、更換核數師、董事名單）以及標題含辭任/解任/核數師的公告：
+
+```bash
+PYTHONPATH=. python scripts/governance_analysis.py --date 2026-10-30
+```
+
+產物：`reports/YYYY-MM-DD-governance.md` 與同名 `.json`；事件以 `family=governance` 寫入 `data/events.db`，每個變動一個事件（複合公告拆多事件），事實帶頁碼與原文。
+
+- 動作分類：`辭任`、`解任`、`委任`、`調任`、`退任`、`續聘`、`重選`、`名單`。一句含多職務時，角色取動作詞之後最靠前者。
+- 角色類：核數師、董事長、CEO（行政總裁/總經理等）、CFO（首席財務官/財務總監/總會計師等）、公司秘書（含聯席/董事會秘書）、董事、委員會成員。
+- 告警：核數師辭任/解聘 = P0；董事長/CEO/CFO/公司秘書離任且同公告無繼任 = P1；其餘 = P2；董事名單為 P2 例行。
+- 事實欄位：person、role、role_class、effective_date（支援阿拉伯與中文數字日期）、reason、has_successor、acting（代行安排）、disagreement（有無意見分歧）。
+- 免疫常見陷阱：確認/致意段、履歷段歷史職務（180 天前日期）、括號插入語、「繼X辭任後」銜接語、句尾提及動作與謂語的區分（「獲委任為…以填補辭任後空缺」算委任不算辭任）。
+- 閾值在 `config/analyzers/governance.yaml`；簡報去重按同日同代碼同人同動作同角色。
+
 ## 行情數據與市值/成交額歸一（P2b）
 
 資本動作與 NDR 簡報默認會抓取港交所官方每日行情，把「募資額」「回購金額」換算成佔市值比例和當日成交額倍數：
