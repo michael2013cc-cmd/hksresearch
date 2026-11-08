@@ -21,13 +21,14 @@
 - [x] **脚本 + 简报 + playbook**：`trading_analysis.py`、`trading_brief.py`、`references/trading-playbook.md`。
 - [x] **验收**：10-30 共 54 事件，P0×2、P1×9 全部人工核对正确；分类抽查 ≥90%；代价缺失带 warning；四项规模比率只做「代价/市值」近似并标注待 P4。
 
-### P3d 股息族（**下一项**）
+### P3d 股息族 ✅ 已完成（2026-11-08）
 
-- [ ] **TDD 实现 `analyzers/dividend.py`**：每股股息（中期/末期/特别）、总额、除净日、派付日、币种；跨期同比用 `store.latest_fact()`。
-- [ ] **告警分级**：削减/取消 = P1；特别股息/例行 = P2；股息率 = 每股股息 ÷ 收市价（无行情留空）。
-- [ ] **脚本 + 简报 + playbook + 验收 ≥90%**。
+- [x] **TDD 实现 `analyzers/dividend.py`**：EF001 表格 + A 股方案两类；每股口径统一换算；除净/记录/派发日「有待公佈」留空。
+- [x] **告警分级**：削减/取消（同比 ≥20%）= P1；特别分派/例行 = P2；股息率仅 HKD 计价计算。
+- [x] **脚本 + 简报 + playbook**：`dividend_analysis.py`、`dividend_brief.py`、`references/dividend-playbook.md`。
+- [x] **验收**：10-30 共 31 事件；P1×1 = 順豐房託中期股息 -97%（VSA 连锁，真实事件）；股息率 7 条正确、RMB/USD 留空。
 
-### P4 业绩 + 财务事实库
+### P4 业绩 + 财务事实库（**下一项**）
 
 - [ ] **TDD 实现 `analyzers/results.py`**：季度/中期/末期业绩、盈警/盈喜；收入/利润/EPS/毛利率同比、指引句。
 - [ ] **财务事实库**：按 code+key 跨期查询（events/facts 已支持），供 P3c 升级四项规模比率。

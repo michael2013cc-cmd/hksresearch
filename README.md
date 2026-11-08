@@ -6,9 +6,9 @@
 
 ## 项目状态（2026-11-08）
 
-- 测试 **214 passed**（全离线，1 秒级）｜ 最新：P3c 交易事件族
-- 已跑通事件族：**NDR（回购/注销）、资本动作、停复牌（P3a）、治理（P3b）、交易/关连（P3c）** + 20 日 ADV 归一（P2c）+ 全市场日报
-- 下一项：**P3d（股息事件族）**
+- 测试 **233 passed**（全离线，1 秒级）｜ 最新：P3d 股息事件族
+- 已跑通事件族：**NDR、资本动作、停复牌（P3a）、治理（P3b）、交易/关连（P3c）、股息（P3d）** + 20 日 ADV 归一（P2c）+ 全市场日报——七族已覆盖六族
+- 下一项：**P4（业绩/盈警 + 财务事实库）**
 - 路线图：[docs/ROADMAP.md](docs/ROADMAP.md) ｜ 待办清单：[TODO.md](TODO.md)
 
 ## 安装
@@ -146,6 +146,22 @@ PYTHONPATH=. python scripts/trading_analysis.py --date 2026-10-30
 - 事實欄位：consideration（代價/本金/年度上限，單位換算含「1,600萬元」類寫法）、currency、stake_pct、payment、interest_rate、classification。
 - 規模比率：現階段只做「代價/市值(推算)」近似（分母為股本×收市價 proxy，股本取事件庫 NDR 期末股本）；資產/利潤/收入三項比率待 P4 財務基數。
 - 已知缺口見 `references/trading-playbook.md` §6（表格化上限、複合公告拆分）。
+
+## 股息事件族（P3d）
+
+掃描「公告及通告」中股息標籤（股息或分派、股息或分派（公告表格））以及標題含股息/分派公告/利潤分配的公告：
+
+```bash
+PYTHONPATH=. python scripts/dividend_analysis.py --date 2026-10-30
+```
+
+產物：`reports/YYYY-MM-DD-dividend.md` 與同名 `.json`；事件以 `family=dividend` 寫入 `data/events.db`。
+
+- 覆蓋 EF001 標準表格（發行人現金股息公告/集體投資計劃分派公告）與 A 股式利潤分配方案兩類。
+- 事實欄位：dps（統一換算為每股，每10股 → ÷10）、currency、basis、dividend_type、nature、ex_date/record_date/payment_date/period_end、total_amount；「有待公佈」留空不猜。
+- 告警：股息削減/取消（較事件庫上期每股股息降幅 ≥ 閾值，默認 20%）= P1；特別分派/例行宣派 = P2。
+- 股息率 = 每股股息 ÷ 當日收市價，僅在計價幣種為 HKD 時計算；RMB/USD 不折算，列留空。
+- 閾值在 `config/analyzers/dividend.yaml`；細節見 `references/dividend-playbook.md`。
 
 ## 行情數據與市值/成交額歸一（P2b）
 

@@ -57,6 +57,9 @@ PYTHONPATH=. python scripts/governance_analysis.py --date 2026-10-30
 # 只分析交易/关连交易（收购/出售/财务资助/理财/持续关连）
 PYTHONPATH=. python scripts/trading_analysis.py --date 2026-10-30
 
+# 只分析股息/分派（削减告警、股息率）
+PYTHONPATH=. python scripts/dividend_analysis.py --date 2026-10-30
+
 # 不联网/不取行情（市值、成交额列留空）
 PYTHONPATH=. python scripts/capital_analysis.py --date 2026-10-30 --no-market
 PYTHONPATH=. python scripts/ndr_analysis.py --date 2026-10-30 --no-market
@@ -71,6 +74,7 @@ PYTHONPATH=. python scripts/ndr_analysis.py --date 2026-10-30 --no-market
 - `reports/YYYY-MM-DD-trading-status.md`：停复牌简报（全部 P0，含生效时间、原因、来源与证据）。
 - `reports/YYYY-MM-DD-governance.md`：治理简报（P0 核数师变动 / P1 高管离任无继任 / P2 例行，含人员、生效日、继任、代行与证据）。
 - `reports/YYYY-MM-DD-trading.md`：交易简报（P0 非常重大 / P1 主要+关连 / P2 须予披露+持续关连+理财，含代价、标的比例、支付方式）。
+- `reports/YYYY-MM-DD-dividend.md`：股息简报（P1 削减告警 / 特别分派 / 例行宣派，含每股股息、除净日、派发日、股息率）。
 - `data/events.db`：事件库（documents / events / facts / links）。
 - `data/cache/market/quotes-YYYY-MM-DD.json`：当日行情缓存，删掉可强制刷新。
 
@@ -125,8 +129,8 @@ for row in con.execute('''
 | 停复牌（含交易所通告） | `references/decision-rules.md` | 已实现（全部 P0） |
 | 治理（核数师/董事/高管/公司秘书） | `references/governance-playbook.md` | 已实现（P0 核数师 / P1 高管离任无继任） |
 | 交易（须予披露/关连） | `references/trading-playbook.md` | 已实现（P0 非常重大 / P1 主要+关连） |
+| 股息（宣派/削减/股息率） | `references/dividend-playbook.md` | 已实现（P1 削减 ≥20% / P2 其余） |
 | 业绩/盈警 | P4，未实现 | 计划中 |
-| 股息 | P3–P5，未实现 | 计划中 |
 
 未实现的族只能做“标题级”提示，不得输出未经核验的数字。
 

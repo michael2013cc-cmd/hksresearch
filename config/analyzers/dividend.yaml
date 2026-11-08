@@ -1,0 +1,2 @@
+thresholds:
+  cut_p1_pct: 20.0   # 較上期每股股息降幅 ≥20% 告警 P1

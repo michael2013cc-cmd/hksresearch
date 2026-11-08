@@ -1,6 +1,6 @@
 # HKEX 公告雷达 · 交接说明
 
-> 状态时间：2026-11-08　｜　分支：`master`　｜　最新功能提交：P3c 交易事件族　｜　测试：214 passed
+> 状态时间：2026-11-08　｜　分支：`master`　｜　最新功能提交：P3d 股息事件族　｜　测试：233 passed
 
 本文档面向第一次接手这个仓库的人。读完应能在 15 分钟内跑起来，并知道下一步该做什么。日常用法见 [README.md](README.md)，设计细节见 [架构设计](docs/superpowers/specs/2026-11-01-hkex-radar-architecture-design.md)。
 
@@ -84,15 +84,15 @@ PYTHONPATH=. python scripts/trading_status_analysis.py --date 2026-10-30
 | P3b | 治理（董事/CFO/公司秘书/核数师/委员会） | 已完成 |
 | P2c | 20 日 ADV 批量接入 | 已完成 |
 | P3c | 交易（须予披露/关连） | 已完成 |
-| P3d | 股息/分派 | **下一步** |
-| P3d | 股息/分派 | 待做 |
-| P4 | 业绩/盈警 + 财务事实库 | 待做 |
+| P3d | 股息/分派 | 已完成 |
+| P4 | 业绩/盈警 + 财务事实库 | **下一步** |
 | P5 | 剩余内幕消息、跨族日报、定时任务 | 待做 |
 
 已验收基线：
 
-- **214** 项测试全部通过（155 原有 + 29 治理 + 5 ADV + 9 简报 ADV + 6 P3c 样本扩 + 10 交易简报）。
+- **233** 项测试全部通过。
 - **2026-10-30 交易族**：54 事件（32 标签命中 + 标题兜底，2 条表决结果公告跳过）；P0 = 順豐房託 VSA 建議出售（代价未定，真实缺失）+ 哈爾濱銀行出售 人民幣 929.57 億；P1 = 9（創輝珠寶 19.4 百萬收購 55%、兗礦美元 7.5 億上限修訂、哈工 4.248 億收購 51% 等）；分類抽查 ≥90% 正確，代价缺失均帶 warning（quiet 進展類 20 條不计失败）。
+- **2026-10-30 股息族**：31 份命中 → 31 事件；P1×1 = 順豐房託中期股息較上期 -97%（VSA 出售連鎖，與特別分派 3.17 HKD 同結構）；股息率列 HKD 計價 7 條（AGX 1.40%、安碩中國 2.59%、中銀香港 0.57% 等），RMB/USD 留空；「有待公佈」金額 9 條顯式 warning。
 - **2026-10-30 停复牌**：15 份命中 → 12 个唯一事件，全部 P0；3 份交易所通告被同日同状态的公司公告去重；复牌日与原停牌日不再混淆。
 - **2026-10-30 NDR**：128/128 份解析，分类与明细、回購金额、注销管道均落库。
 - **2026-10-30 资本动作**：配售/供股/终止等事件出简报并写事件库。
@@ -120,11 +120,13 @@ hkexradar/                     # 包本体
     trading_status.py          # 停复牌事件族
     governance.py              # 治理事件族（P3b）
     trading.py                 # 交易/关连事件族（P3c）
+    dividend.py                # 股息/分派事件族（P3d）
   ndr_brief.py                 # NDR 告警与简报
   capital_brief.py             # 资本动作告警与简报
   trading_status_brief.py      # 停复牌去重、P0 告警与简报
   governance_brief.py          # 治理去重、P0/P1 告警与简报
   trading_brief.py             # 交易分级告警与简报
+  dividend_brief.py            # 股息削减告警、股息率与简报
 
 scripts/                       # 薄封装，必须 PYTHONPATH=.
   ndr_analysis.py
@@ -132,6 +134,7 @@ scripts/                       # 薄封装，必须 PYTHONPATH=.
   trading_status_analysis.py
   governance_analysis.py
   trading_analysis.py
+  dividend_analysis.py
   fetch_fixture.py             # 把某天快照写入 data/fixtures/
 
 config/
@@ -142,10 +145,11 @@ config/
   analyzers/capital.yaml       # 资本动作告警阈值
   analyzers/governance.yaml    # 治理告警阈值
   analyzers/trading.yaml       # 交易告警阈值
+  analyzers/dividend.yaml      # 股息告警阈值
 
-tests/                         # 214 项，全部离线
+tests/                         # 233 项，全部离线
 data/fixtures/2026-09-08.json  # 唯一入库的全天快照，用于离线回放
-skills/hkex-radar/             # 可安装的 Qoder 技能（SKILL.md + 6 份参考手册）
+skills/hkex-radar/             # 可安装的 Qoder 技能（SKILL.md + 7 份参考手册）
 
 data/raw/                      # gitignored：快照、PDF、HTML 缓存
 data/cache/                    # gitignored：行情与 LLM 缓存
@@ -280,11 +284,16 @@ for row in con.execute('''
 - 10-30 验收：54 事件；P0×2（哈爾濱銀行 929.57 億出售、順豐房託 VSA 建議）；P1×9 全部人工核对正确。
 - 已知缺口（表格化上限、复合公告拆分、代价/市值股本来源）见 `references/trading-playbook.md` §6。
 
-### 下一项：P3d（股息族）
+### P3d 股息族（已完成，2026-11-08）
 
-1. **P3d 股息**：每股股息、总额、除净日、派付日；股息率需要股价，复用 P2b。
-2. **P4 业绩**：收入/利润/EPS/毛利率/股息/指引，建立财务事实库，升级交易规模比率。
-3. **P5 剩余内幕消息 + 跨族日报 + 定时任务**。
+- `analyzers/dividend.py` + `dividend_brief.py` + `scripts/dividend_analysis.py`：EF001 标准表格 + A 股方案两类；每股口径统一换算；削减告警用事件库上期每股股息同比。
+- 10-30 验收：31 事件；P1×1 = 順豐房託 -97%（VSA 连锁）；股息率列 HKD 计价 7 条，RMB/USD 留空不折算。
+- 细节见 `references/dividend-playbook.md`。
+
+### 下一项：P4（业绩 + 财务事实库）
+
+1. **P4 业绩**：季度/中期/末期业绩、盈警/盈喜；收入/利润/EPS 同比；财务事实库（反哺交易族四项规模比率）。
+2. **P5 剩余内幕消息 + 跨族日报 + 定时任务**。
 
 ### 新增一个事件族的固定流程（TDD）
 
