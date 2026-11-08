@@ -28,13 +28,14 @@
 - [x] **脚本 + 简报 + playbook**：`dividend_analysis.py`、`dividend_brief.py`、`references/dividend-playbook.md`。
 - [x] **验收**：10-30 共 31 事件；P1×1 = 順豐房託中期股息 -97%（VSA 连锁，真实事件）；股息率 7 条正确、RMB/USD 留空。
 
-### P4 业绩 + 财务事实库（**下一项**）
+### P4 业绩 + 财务事实库 ✅ 已完成（2026-11-08）
 
-- [ ] **TDD 实现 `analyzers/results.py`**：季度/中期/末期业绩、盈警/盈喜；收入/利润/EPS/毛利率同比、指引句。
-- [ ] **财务事实库**：按 code+key 跨期查询（events/facts 已支持），供 P3c 升级四项规模比率。
-- [ ] **告警分级**：盈警 = P0；盈喜 = P1；利润同比超阈值（yaml）= P1；同比分母口径写明（持续经营 vs 全口径）。
+- [x] **TDD 实现 `analyzers/results.py`**：盈警/盈喜/季度/中期/末期/附属/营运数据；收入/溢利/同比/扭亏；两种表格列序与切列垃圾免疫。
+- [x] **告警分级**：盈警 P0、盈喜 P1、同比 ±30% 或扭亏 P1；同比口径标注（公告披露值，未区分持续经营）。
+- [x] **脚本 + 简报 + playbook**：`results_analysis.py`、`results_brief.py`、`references/results-playbook.md`。
+- [x] **验收**：10-30 共 42 事件（37 有数字）；P0×2 盈警带原因句；P1×6 全部真实；EPS/毛利率与跨期落库同比记录为已知缺口。
 
-### P5 收尾
+### P5 收尾（**下一项**）
 
 - [ ] **兜底族**：未被路由的內幕消息写 `data/unclassified/YYYY-MM-DD.json`，每周人工归类回流（taxonomy 规则第 5 条，不静默丢弃）。
 - [ ] **跨族日报**：合并七族当日大事记，主族优先级排序（停复牌 110 → … → 内幕 10）。

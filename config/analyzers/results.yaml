@@ -1,0 +1,2 @@
+thresholds:
+  profit_yoy_p1_pct: 30.0   # 溢利同比 ±30% 以上 = P1（analyzer 内按此口径计算 materiality）

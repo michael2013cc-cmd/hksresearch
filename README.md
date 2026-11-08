@@ -6,9 +6,9 @@
 
 ## 项目状态（2026-11-08）
 
-- 测试 **233 passed**（全离线，1 秒级）｜ 最新：P3d 股息事件族
-- 已跑通事件族：**NDR、资本动作、停复牌（P3a）、治理（P3b）、交易/关连（P3c）、股息（P3d）** + 20 日 ADV 归一（P2c）+ 全市场日报——七族已覆盖六族
-- 下一项：**P4（业绩/盈警 + 财务事实库）**
+- 测试 **253 passed**（全离线，1 秒级）｜ 最新：P4 业绩事件族
+- **七个事件族全部实现**：NDR、资本动作、停复牌（P3a）、治理（P3b）、交易/关连（P3c）、股息（P3d）、业绩/盈警（P4）+ 20 日 ADV 归一（P2c）+ 全市场日报
+- 下一项：**P5（收尾：兜底族 + 跨族日报 + 定时任务）**
 - 路线图：[docs/ROADMAP.md](docs/ROADMAP.md) ｜ 待办清单：[TODO.md](TODO.md)
 
 ## 安装
@@ -162,6 +162,21 @@ PYTHONPATH=. python scripts/dividend_analysis.py --date 2026-10-30
 - 告警：股息削減/取消（較事件庫上期每股股息降幅 ≥ 閾值，默認 20%）= P1；特別分派/例行宣派 = P2。
 - 股息率 = 每股股息 ÷ 當日收市價，僅在計價幣種為 HKD 時計算；RMB/USD 不折算，列留空。
 - 閾值在 `config/analyzers/dividend.yaml`；細節見 `references/dividend-playbook.md`。
+
+## 業績事件族（P4）
+
+掃描「公告及通告」中業績標籤（季度/中期/末期業績、盈利警告、盈利預喜、海外監管公告-營運業績、附屬公司的業績）以及標題含業績公告/季度報告/盈利警告的公告：
+
+```bash
+PYTHONPATH=. python scripts/results_analysis.py --date 2026-10-30
+```
+
+產物：`reports/YYYY-MM-DD-results.md` 與同名 `.json`；事件以 `family=results` 寫入 `data/events.db`。
+
+- 告警：盈利警告 = P0；盈利預喜 = P1；溢利同比 ±30% 或扭虧/轉虧 = P1；其餘 = P2。
+- 事實欄位：revenue/profit（金額+幣種+unit）、revenue_yoy_pct/profit_yoy_pct（公告披露值）、turnaround、reason（盈警/盈喜）；同比**未按持續經營/全口徑區分**，金額**未換算統一單位**，跨公司比較先看 unit。
+- 抽取免疫：表格兩種列序（統一取行內首個帶小數的數為同比）、表格切列垃圾（個位數無小數丟棄）、同比符號隨動詞、敘述句日期插入語、扭虧判定收緊。
+- 已知缺口見 `references/results-playbook.md` §6（EPS/毛利率、跨期落庫同比展示）。
 
 ## 行情數據與市值/成交額歸一（P2b）
 
