@@ -4,9 +4,16 @@
 
 **新接手先读 [HANDOFF.md](HANDOFF.md)**：包含当前完成度、两条运行链路、已知限制、下一阶段路线与 15 分钟验证步骤。
 
+## 项目状态（2026-11-08）
+
+- 测试 **184 passed**（全离线，1 秒级）｜ master `d95e16a`
+- 已跑通事件族：**NDR（回购/注销）、资本动作、停复牌（P3a）、治理（P3b）** + 全市场日报
+- 下一项：**P2c（20 日 ADV 接入简报）**
+- 路线图：[docs/ROADMAP.md](docs/ROADMAP.md) ｜ 待办清单：[TODO.md](TODO.md)
+
 ## 安装
 
-无需安装包，直接使用系统 Python 3.11：
+无需安装包，直接使用系统 Python（`pyproject.toml` 声明 >=3.11，Python 3.10 实测全部测试通过，未用到 3.11 特有语法）：
 
 ```bash
 pip install httpx pydantic PyYAML pymupdf pytest

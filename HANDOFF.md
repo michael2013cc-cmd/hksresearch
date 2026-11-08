@@ -249,6 +249,8 @@ for row in con.execute('''
 
 ## 10. 下一步怎么做
 
+> 阶段依赖与验收标准的完整视图见 [docs/ROADMAP.md](docs/ROADMAP.md)；可勾选的任务分解见根目录 [TODO.md](TODO.md)。本节只保留"下一项"的说明与固定流程。
+
 ### P3b 治理事件族（已完成，2026-11-08）
 
 已实现 `hkexradar/analyzers/governance.py` + `governance_brief.py` + `scripts/governance_analysis.py`：
@@ -287,6 +289,8 @@ for row in con.execute('''
 |---|---|
 | `ModuleNotFoundError: hkexradar` | 脚本前加 `PYTHONPATH=.`，或在仓库根目录运行 |
 | 中文输出乱码 | `export PYTHONIOENCODING=utf-8` |
+| pytest 崩溃于 `pyreadline` / `collections.Callable` | 本机装的 pyreadline 在 Python 3.9+ 必崩（`pip uninstall pyreadline`），与本项目无关 |
+| Python 3.10 报 `requires-python >=3.11` | 不用 `pip install -e .`，直接 `pip install httpx pydantic PyYAML pymupdf pytest` + `PYTHONPATH=.` 即可；3.10 实测 184 项全过 |
 | `data/raw/<day>/announcements.json` 不存在 | 先跑 `python -m hkexradar.run --date <day> --no-pdf --no-llm` |
 | 行情抓取失败/为空 | 加 `--no-market`；报告会标注未归一 |
 | PDF 抽取 `unavailable` | 检查网络、文件是否为扫描件；单份失败只降级该条 |
