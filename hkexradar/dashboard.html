@@ -212,10 +212,22 @@ function render(payload) {
   const un = $("unclassified"); un.innerHTML = "";
   if (!payload.unclassified.length) { un.textContent = "無未路由公告。"; }
   else {
-    const text = document.createElement("div"); text.className = "sum";
-    text.textContent = payload.unclassified.length + " 條，樣例：" +
-      payload.unclassified.slice(0, 5).map(r => `${r.code} ${r.name} ${r.title}`).join("；") + "…";
-    un.appendChild(text);
+    const wrap = document.createElement("div"); wrap.className = "table-wrap";
+    const table = document.createElement("table");
+    table.innerHTML = "<thead><tr><th>時間</th><th>代碼</th><th>公司</th><th>標題</th><th>標籤</th></tr></thead>";
+    const tbody = document.createElement("tbody");
+    for (const row of payload.unclassified) {
+      const tr = document.createElement("tr");
+      const cells = [row.time || "—", row.code, row.name, row.title, (row.headline_tags || []).join("/") || "—"];
+      for (const text of cells) {
+        const td = document.createElement("td");
+        td.textContent = text;
+        if (text === row.code) td.className = "code";
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody); wrap.appendChild(table); un.appendChild(wrap);
   }
   $("foot").textContent = `數據來源：data/events.db（${payload.date}）· 級別口徑 P0≥90 / P1≥70 · 點擊事件行查看事實與引文`;
 }
