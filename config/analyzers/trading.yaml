@@ -1,0 +1,5 @@
+thresholds:
+  p0_materiality: 90   # 非常重大收購或出售
+  p1_materiality: 70   # 主要交易 / 關連交易（非豁免）/ 收購守則
+  ratio_to_cap_p0_pct: 100.0   # 代价/市值(推算) ≥100% 强提示（如以极高代价收购）
+  ratio_to_cap_p1_pct: 25.0    # 代价/市值(推算) ≥25% 提示复核

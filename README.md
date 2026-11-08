@@ -6,9 +6,9 @@
 
 ## 项目状态（2026-11-08）
 
-- 测试 **193 passed**（全离线，1 秒级）｜ 最新：P2c 20 日 ADV 接入
-- 已跑通事件族：**NDR（回购/注销）、资本动作、停复牌（P3a）、治理（P3b）** + 20 日 ADV 归一（P2c）+ 全市场日报
-- 下一项：**P3c（交易事件族）**
+- 测试 **214 passed**（全离线，1 秒级）｜ 最新：P3c 交易事件族
+- 已跑通事件族：**NDR（回购/注销）、资本动作、停复牌（P3a）、治理（P3b）、交易/关连（P3c）** + 20 日 ADV 归一（P2c）+ 全市场日报
+- 下一项：**P3d（股息事件族）**
 - 路线图：[docs/ROADMAP.md](docs/ROADMAP.md) ｜ 待办清单：[TODO.md](TODO.md)
 
 ## 安装
@@ -130,6 +130,22 @@ PYTHONPATH=. python scripts/governance_analysis.py --date 2026-10-30
 - 事實欄位：person、role、role_class、effective_date（支援阿拉伯與中文數字日期）、reason、has_successor、acting（代行安排）、disagreement（有無意見分歧）。
 - 免疫常見陷阱：確認/致意段、履歷段歷史職務（180 天前日期）、括號插入語、「繼X辭任後」銜接語、句尾提及動作與謂語的區分（「獲委任為…以填補辭任後空缺」算委任不算辭任）。
 - 閾值在 `config/analyzers/governance.yaml`；簡報去重按同日同代碼同人同動作同角色。
+
+## 交易事件族（P3c）
+
+掃描「公告及通告」中交易標籤（須予披露的交易、主要交易、非常重大收購或出售、關連交易、持續關連交易、收購守則相關）以及標題含主要交易/須予披露/關連的公告：
+
+```bash
+PYTHONPATH=. python scripts/trading_analysis.py --date 2026-10-30
+```
+
+產物：`reports/YYYY-MM-DD-trading.md` 與同名 `.json`；事件以 `family=trading` 寫入 `data/events.db`。
+
+- 交易類型：收購/出售/財務資助/理財/證券投資/增資/租賃/持續關連協議；「投票表決結果」公告不建事件。
+- 告警：非常重大收購或出售 = P0；主要交易/關連交易（非豁免）/收購守則 = P1；須予披露/持續關連/獲豁免 = P2；理財一律 P2；進展/延遲/澄清類公告降為 P2（程序性）。
+- 事實欄位：consideration（代價/本金/年度上限，單位換算含「1,600萬元」類寫法）、currency、stake_pct、payment、interest_rate、classification。
+- 規模比率：現階段只做「代價/市值(推算)」近似（分母為股本×收市價 proxy，股本取事件庫 NDR 期末股本）；資產/利潤/收入三項比率待 P4 財務基數。
+- 已知缺口見 `references/trading-playbook.md` §6（表格化上限、複合公告拆分）。
 
 ## 行情數據與市值/成交額歸一（P2b）
 

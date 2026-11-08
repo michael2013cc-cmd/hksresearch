@@ -1,6 +1,6 @@
 # HKEX 公告雷达 · 交接说明
 
-> 状态时间：2026-11-08　｜　分支：`master`　｜　最新功能提交：P3b 治理事件族　｜　测试：184 passed
+> 状态时间：2026-11-08　｜　分支：`master`　｜　最新功能提交：P3c 交易事件族　｜　测试：214 passed
 
 本文档面向第一次接手这个仓库的人。读完应能在 15 分钟内跑起来，并知道下一步该做什么。日常用法见 [README.md](README.md)，设计细节见 [架构设计](docs/superpowers/specs/2026-11-01-hkex-radar-architecture-design.md)。
 
@@ -83,14 +83,16 @@ PYTHONPATH=. python scripts/trading_status_analysis.py --date 2026-10-30
 | P3a | 停复牌（PDF 公司公告 + HTML 交易所通告） | 已完成 |
 | P3b | 治理（董事/CFO/公司秘书/核数师/委员会） | 已完成 |
 | P2c | 20 日 ADV 批量接入 | 已完成 |
-| P3c | 交易（须予披露/关连） | **下一步** |
+| P3c | 交易（须予披露/关连） | 已完成 |
+| P3d | 股息/分派 | **下一步** |
 | P3d | 股息/分派 | 待做 |
 | P4 | 业绩/盈警 + 财务事实库 | 待做 |
 | P5 | 剩余内幕消息、跨族日报、定时任务 | 待做 |
 
 已验收基线：
 
-- **184** 项测试全部通过（155 原有 + 29 治理）。
+- **214** 项测试全部通过（155 原有 + 29 治理 + 5 ADV + 9 简报 ADV + 6 P3c 样本扩 + 10 交易简报）。
+- **2026-10-30 交易族**：54 事件（32 标签命中 + 标题兜底，2 条表决结果公告跳过）；P0 = 順豐房託 VSA 建議出售（代价未定，真实缺失）+ 哈爾濱銀行出售 人民幣 929.57 億；P1 = 9（創輝珠寶 19.4 百萬收購 55%、兗礦美元 7.5 億上限修訂、哈工 4.248 億收購 51% 等）；分類抽查 ≥90% 正確，代价缺失均帶 warning（quiet 進展類 20 條不计失败）。
 - **2026-10-30 停复牌**：15 份命中 → 12 个唯一事件，全部 P0；3 份交易所通告被同日同状态的公司公告去重；复牌日与原停牌日不再混淆。
 - **2026-10-30 NDR**：128/128 份解析，分类与明细、回購金额、注销管道均落库。
 - **2026-10-30 资本动作**：配售/供股/终止等事件出简报并写事件库。
@@ -117,16 +119,19 @@ hkexradar/                     # 包本体
     capital.py                 # 资本动作事件族
     trading_status.py          # 停复牌事件族
     governance.py              # 治理事件族（P3b）
+    trading.py                 # 交易/关连事件族（P3c）
   ndr_brief.py                 # NDR 告警与简报
   capital_brief.py             # 资本动作告警与简报
   trading_status_brief.py      # 停复牌去重、P0 告警与简报
   governance_brief.py          # 治理去重、P0/P1 告警与简报
+  trading_brief.py             # 交易分级告警与简报
 
 scripts/                       # 薄封装，必须 PYTHONPATH=.
   ndr_analysis.py
   capital_analysis.py
   trading_status_analysis.py
   governance_analysis.py
+  trading_analysis.py
   fetch_fixture.py             # 把某天快照写入 data/fixtures/
 
 config/
@@ -136,10 +141,11 @@ config/
   analyzers/ndr.yaml           # NDR 告警阈值
   analyzers/capital.yaml       # 资本动作告警阈值
   analyzers/governance.yaml    # 治理告警阈值
+  analyzers/trading.yaml       # 交易告警阈值
 
-tests/                         # 184 项，全部离线
+tests/                         # 214 项，全部离线
 data/fixtures/2026-09-08.json  # 唯一入库的全天快照，用于离线回放
-skills/hkex-radar/             # 可安装的 Qoder 技能（SKILL.md + 5 份参考手册）
+skills/hkex-radar/             # 可安装的 Qoder 技能（SKILL.md + 6 份参考手册）
 
 data/raw/                      # gitignored：快照、PDF、HTML 缓存
 data/cache/                    # gitignored：行情与 LLM 缓存
@@ -267,12 +273,18 @@ for row in con.execute('''
 - NDR 简报新增「當日成交額/ADV」倍数；资本简报新增「募資/ADV(倍)」列；缺日在数据质量段显式计数。
 - 10-30 实测：33 个交易日报价零缺失；家鄉互動当日成交额/ADV 14.6x 一眼可见异动；二次复跑 5.5 秒全走缓存。
 
-### 下一项：P3c（交易族）
+### P3c 交易族（已完成，2026-11-08）
 
-1. **P3c 交易**：须予披露/主要/非常重大/关连交易；代价/市值、关连属性；四项规模比率需财务基数，先做近似并明确标注。
-2. **P3d 股息**：每股股息、总额、除净日、派付日；股息率需要股价，复用 P2b。
-3. **P4 业绩**：收入/利润/EPS/毛利率/股息/指引，建立财务事实库，升级交易规模比率。
-4. **P5 剩余内幕消息 + 跨族日报 + 定时任务**。
+- `hkexradar/analyzers/trading.py` + `trading_brief.py` + `scripts/trading_analysis.py`：八种交易类型、上市规则分级（非常重大 P0 / 主要+關連 P1 / 其余 P2）、代价/本金/年度上限抽取（含「1,600萬元」单位换算、双笔本金求和、金额尾部货币词校验）。
+- 进展/延迟/澄清类公告降 P2 且不算代价抽取失败；表决结果公告跳过。
+- 10-30 验收：54 事件；P0×2（哈爾濱銀行 929.57 億出售、順豐房託 VSA 建議）；P1×9 全部人工核对正确。
+- 已知缺口（表格化上限、复合公告拆分、代价/市值股本来源）见 `references/trading-playbook.md` §6。
+
+### 下一项：P3d（股息族）
+
+1. **P3d 股息**：每股股息、总额、除净日、派付日；股息率需要股价，复用 P2b。
+2. **P4 业绩**：收入/利润/EPS/毛利率/股息/指引，建立财务事实库，升级交易规模比率。
+3. **P5 剩余内幕消息 + 跨族日报 + 定时任务**。
 
 ### 新增一个事件族的固定流程（TDD）
 
