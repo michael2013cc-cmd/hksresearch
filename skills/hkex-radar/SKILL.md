@@ -43,37 +43,37 @@ python -m hkexradar.run --date 2026-10-30 --from-time 16:00
 python -m hkexradar.run --date 2026-09-08 --offline data/fixtures/2026-09-08.json --no-pdf
 
 # 只分析翌日披露报表
-PYTHONPATH=. python scripts/ndr_analysis.py --date 2026-10-30
+python scripts/ndr_analysis.py --date 2026-10-30
 
 # 只分析资本动作（配售/供股/认购/可换股/合并）
-PYTHONPATH=. python scripts/capital_analysis.py --date 2026-10-30
+python scripts/capital_analysis.py --date 2026-10-30
 
 # 只分析停复牌（公司公告 PDF + 交易所通告 HTML）
-PYTHONPATH=. python scripts/trading_status_analysis.py --date 2026-10-30
+python scripts/trading_status_analysis.py --date 2026-10-30
 
 # 只分析治理变动（核数师/董事/高管/公司秘书辞任与委任）
-PYTHONPATH=. python scripts/governance_analysis.py --date 2026-10-30
+python scripts/governance_analysis.py --date 2026-10-30
 
 # 只分析交易/关连交易（收购/出售/财务资助/理财/持续关连）
-PYTHONPATH=. python scripts/trading_analysis.py --date 2026-10-30
+python scripts/trading_analysis.py --date 2026-10-30
 
 # 只分析股息/分派（削减告警、股息率）
-PYTHONPATH=. python scripts/dividend_analysis.py --date 2026-10-30
+python scripts/dividend_analysis.py --date 2026-10-30
 
 # 只分析业绩/盈警（盈警 P0、同比 ±30%、扭亏）
-PYTHONPATH=. python scripts/results_analysis.py --date 2026-10-30
+python scripts/results_analysis.py --date 2026-10-30
 
 # 一条命令跑完全链路 + 跨族大事记 + 事件库备份
 python scripts/run_daily.py --date 2026-10-30
-PYTHONPATH=. python scripts/daily_digest.py --date 2026-10-30       # 跨族大事记
-PYTHONPATH=. python scripts/unclassified_report.py --date 2026-10-30 # 未路由公告清单
+python scripts/daily_digest.py --date 2026-10-30       # 跨族大事记
+python scripts/unclassified_report.py --date 2026-10-30 # 未路由公告清单
 
 # 本地可视化仪表盘（127.0.0.1:8321，按族分类浏览，点击事件看事实引文）
 python scripts/dashboard.py
 
 # 不联网/不取行情（市值、成交额列留空）
-PYTHONPATH=. python scripts/capital_analysis.py --date 2026-10-30 --no-market
-PYTHONPATH=. python scripts/ndr_analysis.py --date 2026-10-30 --no-market
+python scripts/capital_analysis.py --date 2026-10-30 --no-market
+python scripts/ndr_analysis.py --date 2026-10-30 --no-market
 ```
 
 产物：

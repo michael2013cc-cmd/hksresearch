@@ -64,12 +64,12 @@ $env:PYTHONIOENCODING = "utf-8"        # PowerShell
 python -m hkexradar.run --date 2026-10-30 --no-pdf --no-llm
 
 # 2) 再跑各族专项（脚本会自行下载/缓存 PDF 与 HTML）
-PYTHONPATH=. python scripts/ndr_analysis.py --date 2026-10-30
-PYTHONPATH=. python scripts/capital_analysis.py --date 2026-10-30
-PYTHONPATH=. python scripts/trading_status_analysis.py --date 2026-10-30
+python scripts/ndr_analysis.py --date 2026-10-30
+python scripts/capital_analysis.py --date 2026-10-30
+python scripts/trading_status_analysis.py --date 2026-10-30
 ```
 
-`scripts/` 未安装为包，**所有脚本都要加 `PYTHONPATH=.`**。行情接口临时不可用时，NDR/资本脚本可加 `--no-market`。
+脚本自带 sys.path 引导（2026-11-08 起无需再设 PYTHONPATH）；行情接口临时不可用时，NDR/资本脚本可加 `--no-market`。
 
 ## 3. 当前完成度
 
@@ -137,7 +137,7 @@ hkexradar/                     # 包本体
   dividend_brief.py            # 股息削减告警、股息率与简报
   results_brief.py             # 业绩分级告警与简报
 
-scripts/                       # 薄封装，必须 PYTHONPATH=.
+scripts/                       # 薄封装（自带 sys.path 引导，任意目录直接运行）
   ndr_analysis.py
   capital_analysis.py
   trading_status_analysis.py
@@ -240,9 +240,9 @@ for row in con.execute('''
 | 命令 | 产物 |
 |---|---|
 | `python -m hkexradar.run --date D` | `reports/D-hkex-daily.md/.json` |
-| `PYTHONPATH=. python scripts/ndr_analysis.py --date D` | `reports/D-ndr-analysis.md`、`D-ndr-brief.md`、`D-ndr.json` |
-| `PYTHONPATH=. python scripts/capital_analysis.py --date D` | `reports/D-capital-actions.md/.json` |
-| `PYTHONPATH=. python scripts/trading_status_analysis.py --date D` | `reports/D-trading-status.md/.json` |
+| `python scripts/ndr_analysis.py --date D` | `reports/D-ndr-analysis.md`、`D-ndr-brief.md`、`D-ndr.json` |
+| `python scripts/capital_analysis.py --date D` | `reports/D-capital-actions.md/.json` |
+| `python scripts/trading_status_analysis.py --date D` | `reports/D-trading-status.md/.json` |
 | `python -m pytest tests` | 155 项离线测试 |
 | `python scripts/fetch_fixture.py D` | `data/fixtures/D.json`（把某天固化为可回放快照） |
 
@@ -336,10 +336,10 @@ for row in con.execute('''
 
 | 现象 | 处理 |
 |---|---|
-| `ModuleNotFoundError: hkexradar` | 脚本前加 `PYTHONPATH=.`，或在仓库根目录运行 |
+| `ModuleNotFoundError: hkexradar` | 旧版本脚本需 `PYTHONPATH=.`；2026-11-08 起脚本已自带引导，请 `git pull` 后重试 |
 | 中文输出乱码 | `export PYTHONIOENCODING=utf-8` |
 | pytest 崩溃于 `pyreadline` / `collections.Callable` | 本机装的 pyreadline 在 Python 3.9+ 必崩（`pip uninstall pyreadline`），与本项目无关 |
-| Python 3.10 报 `requires-python >=3.11` | 不用 `pip install -e .`，直接 `pip install httpx pydantic PyYAML pymupdf pytest` + `PYTHONPATH=.` 即可；3.10 实测 184 项全过 |
+| Python 3.10 报 `requires-python >=3.11` | 旧版本限制；`pyproject` 已放宽为 >=3.10（2026-11-08），直接 `pip install httpx pydantic PyYAML pymupdf pytest` 即可 |
 | `data/raw/<day>/announcements.json` 不存在 | 先跑 `python -m hkexradar.run --date <day> --no-pdf --no-llm` |
 | 行情抓取失败/为空 | 加 `--no-market`；报告会标注未归一 |
 | PDF 抽取 `unavailable` | 检查网络、文件是否为扫描件；单份失败只降级该条 |

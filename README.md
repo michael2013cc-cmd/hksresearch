@@ -64,7 +64,7 @@ python -m hkexradar.run --date 2026-09-08 --limit 10
 只处理 `doc_group == "翌日披露报表"` 的公告，逐份解析 FF305 表格的股份变动、購回報告、庫存股份出售，按内容而非交易所标签分类：
 
 ```bash
-PYTHONPATH=. python scripts/ndr_analysis.py --date 2026-10-30
+python scripts/ndr_analysis.py --date 2026-10-30
 ```
 
 产物：`reports/YYYY-MM-DD-ndr-analysis.md`（分类分布、回購金额、註銷、发行事件、全部明细）与同名 `.json`。PDF 并发下载（8 线程），解析逻辑在 `hkexradar/analyzers/ndr.py`，统一的事件/事实契约在 `hkexradar/analyzers/base.py`。
@@ -88,7 +88,7 @@ sqlite3 data/events.db "select code,type,summary from events where substr(create
 掃描「公告及通告」中的配售、供股、認購、可換股、股份合併類公告，逐份抽取發行股數、價格、募資總額/淨額、發行前/後佔比、供股認購率與未獲認購股數：
 
 ```bash
-PYTHONPATH=. python scripts/capital_analysis.py --date 2026-10-30
+python scripts/capital_analysis.py --date 2026-10-30
 ```
 
 產物：`reports/YYYY-MM-DD-capital-actions.md` 與同名 `.json`；事件以 `family=capital` 寫入 `data/events.db`，事實帶頁碼與原文。
@@ -103,7 +103,7 @@ PYTHONPATH=. python scripts/capital_analysis.py --date 2026-10-30
 掃描「公告及通告」中標籤為停牌/復牌/短暫停牌的公告，以及交易所發出的停復牌通告；同時處理 PDF 公司公告與 HTML 交易所通告：
 
 ```bash
-PYTHONPATH=. python scripts/trading_status_analysis.py --date 2026-10-30
+python scripts/trading_status_analysis.py --date 2026-10-30
 ```
 
 產物：`reports/YYYY-MM-DD-trading-status.md` 與同名 `.json`；事件以 `family=trading_status` 寫入 `data/events.db`，事實帶頁碼與原文。
@@ -119,7 +119,7 @@ PYTHONPATH=. python scripts/trading_status_analysis.py --date 2026-10-30
 掃描「公告及通告」中治理標籤（更換董事/重要行政職能、更換審核/薪酬/提名委員會成員、更換公司秘書、更換核數師、董事名單）以及標題含辭任/解任/核數師的公告：
 
 ```bash
-PYTHONPATH=. python scripts/governance_analysis.py --date 2026-10-30
+python scripts/governance_analysis.py --date 2026-10-30
 ```
 
 產物：`reports/YYYY-MM-DD-governance.md` 與同名 `.json`；事件以 `family=governance` 寫入 `data/events.db`，每個變動一個事件（複合公告拆多事件），事實帶頁碼與原文。
@@ -136,7 +136,7 @@ PYTHONPATH=. python scripts/governance_analysis.py --date 2026-10-30
 掃描「公告及通告」中交易標籤（須予披露的交易、主要交易、非常重大收購或出售、關連交易、持續關連交易、收購守則相關）以及標題含主要交易/須予披露/關連的公告：
 
 ```bash
-PYTHONPATH=. python scripts/trading_analysis.py --date 2026-10-30
+python scripts/trading_analysis.py --date 2026-10-30
 ```
 
 產物：`reports/YYYY-MM-DD-trading.md` 與同名 `.json`；事件以 `family=trading` 寫入 `data/events.db`。
@@ -152,7 +152,7 @@ PYTHONPATH=. python scripts/trading_analysis.py --date 2026-10-30
 掃描「公告及通告」中股息標籤（股息或分派、股息或分派（公告表格））以及標題含股息/分派公告/利潤分配的公告：
 
 ```bash
-PYTHONPATH=. python scripts/dividend_analysis.py --date 2026-10-30
+python scripts/dividend_analysis.py --date 2026-10-30
 ```
 
 產物：`reports/YYYY-MM-DD-dividend.md` 與同名 `.json`；事件以 `family=dividend` 寫入 `data/events.db`。
@@ -168,7 +168,7 @@ PYTHONPATH=. python scripts/dividend_analysis.py --date 2026-10-30
 掃描「公告及通告」中業績標籤（季度/中期/末期業績、盈利警告、盈利預喜、海外監管公告-營運業績、附屬公司的業績）以及標題含業績公告/季度報告/盈利警告的公告：
 
 ```bash
-PYTHONPATH=. python scripts/results_analysis.py --date 2026-10-30
+python scripts/results_analysis.py --date 2026-10-30
 ```
 
 產物：`reports/YYYY-MM-DD-results.md` 與同名 `.json`；事件以 `family=results` 寫入 `data/events.db`。
@@ -182,11 +182,11 @@ PYTHONPATH=. python scripts/results_analysis.py --date 2026-10-30
 
 ```bash
 # 一條命令跑完全鏈路：日报 + 七族专项 + 兜底清单 + 跨族大事记 + 事件库备份
-PYTHONIOENCODING=utf-8 PYTHONPATH=. python scripts/run_daily.py --date 2026-10-30
+python scripts/run_daily.py --date 2026-10-30
 
 # 也可以单步
-PYTHONPATH=. python scripts/daily_digest.py --date 2026-10-30        # 跨族大事记（含 links 补链）
-PYTHONPATH=. python scripts/unclassified_report.py --date 2026-10-30 # 未路由公告清单
+python scripts/daily_digest.py --date 2026-10-30        # 跨族大事记（含 links 补链）
+python scripts/unclassified_report.py --date 2026-10-30 # 未路由公告清单
 ```
 
 - `reports/YYYY-MM-DD-digest.md`：**跨族大事記**——七族当日事件合并，主族优先级排序（停復牌 110 → … → NDR 50），P0/P1 标记。
@@ -214,11 +214,11 @@ python scripts/dashboard.py --port 9000 --no-browser
 資本動作與 NDR 簡報默認會抓取港交所官方每日行情，把「募資額」「回購金額」換算成佔市值比例和當日成交額倍數：
 
 ```bash
-PYTHONPATH=. python scripts/capital_analysis.py --date 2026-10-30
-PYTHONPATH=. python scripts/ndr_analysis.py --date 2026-10-30
+python scripts/capital_analysis.py --date 2026-10-30
+python scripts/ndr_analysis.py --date 2026-10-30
 
 # 離線、或不想聯網時
-PYTHONPATH=. python scripts/capital_analysis.py --date 2026-10-30 --no-market
+python scripts/capital_analysis.py --date 2026-10-30 --no-market
 ```
 
 - 行情來源：主機板 `https://www.hkex.com.hk/eng/stat/smstat/dayquot/dYYMMDDe.htm`，GEM `https://www.hkex.com.hk/eng/stat/smstat/dayquot/GEM/e_GYYMMDD.htm`。固定寬度兩行報價，代碼補齊 5 位，停牌行單獨標記。

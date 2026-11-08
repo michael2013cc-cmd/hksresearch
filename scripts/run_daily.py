@@ -1,5 +1,12 @@
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+
 """每日全链路 runner（P5）：日报 + 七族专项 + 兜底清单 + 跨族大事记 + 事件库备份。
 
 失败显式记录（runs 表 + 控制台汇总），不中断其余步骤、不静默。
@@ -12,6 +19,7 @@ from __future__ import annotations
 import argparse
 import shutil
 import sqlite3
+import os
 import subprocess
 import sys
 import time
@@ -41,14 +49,17 @@ def _run_step(script: str, day: str, extra: list[str]) -> tuple[bool, str]:
         command = [sys.executable, script, "--date", day, *extra]
     else:
         command = [sys.executable, "-m", script, "--date", day, *extra]
-    environment_hint = "PYTHONIOENCODING=utf-8 PYTHONPATH=." if script.startswith("scripts") else ""
+    # 子进程环境：UTF-8 打印 + 仓库根入 path（Windows cp950 控制台打印中文会崩）。
+    env = dict(os.environ)
+    env["PYTHONIOENCODING"] = "utf-8"
+    env["PYTHONPATH"] = str(ROOT)
     try:
         completed = subprocess.run(
             command, cwd=ROOT, capture_output=True, text=True,
-            timeout=1800, encoding="utf-8", errors="replace",
+            timeout=1800, encoding="utf-8", errors="replace", env=env,
         )
     except subprocess.TimeoutExpired:
-        return False, f"{environment_hint} timeout 1800s"
+        return False, "timeout 1800s"
     if completed.returncode != 0:
         tail = (completed.stderr or completed.stdout or "").strip().splitlines()
         detail = tail[-1] if tail else "no output"

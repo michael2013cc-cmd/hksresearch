@@ -1,5 +1,12 @@
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+
 """兜底族（P5）：未被任何事件族路由的公告写入 unclassified 清单，不静默丢弃。
 
 taxonomy 路由规则第 5 条：未知/未路由公告每周人工归类后回流分诊规则。
