@@ -178,6 +178,23 @@ PYTHONPATH=. python scripts/results_analysis.py --date 2026-10-30
 - 抽取免疫：表格兩種列序（統一取行內首個帶小數的數為同比）、表格切列垃圾（個位數無小數丟棄）、同比符號隨動詞、敘述句日期插入語、扭虧判定收緊。
 - 已知缺口見 `references/results-playbook.md` §6（EPS/毛利率、跨期落庫同比展示）。
 
+## 每日全鏈路與跨族大事記（P5）
+
+```bash
+# 一條命令跑完全鏈路：日报 + 七族专项 + 兜底清单 + 跨族大事记 + 事件库备份
+PYTHONIOENCODING=utf-8 PYTHONPATH=. python scripts/run_daily.py --date 2026-10-30
+
+# 也可以单步
+PYTHONPATH=. python scripts/daily_digest.py --date 2026-10-30        # 跨族大事记（含 links 补链）
+PYTHONPATH=. python scripts/unclassified_report.py --date 2026-10-30 # 未路由公告清单
+```
+
+- `reports/YYYY-MM-DD-digest.md`：**跨族大事記**——七族当日事件合并，主族优先级排序（停復牌 110 → … → NDR 50），P0/P1 标记。
+- 未被任何族路由的公告写 `data/unclassified/YYYY-MM-DD.json` 并列入大事记兜底清單——**不静默丢弃**，每周人工归类回流分诊规则。
+- `populate_day_links` 补链：修訂版→原公告（revises）、復牌→最近停牌跨天关联（resumes），幂等可重跑。
+- runner 把每步结果写入事件库 `runs` 表（counts + errors），失败不中断其余步骤；每日完成自动备份 `data/backup/events-<date>.db`（sqlite backup API，WAL 安全）。
+- 定时任务见 `scripts/run_daily.py` 文件头注释（Windows 任务计划程序 / cron 示例）；CI（GitHub Actions）在 push/PR 时跑测试 + 密钥扫描 + fixture 离线回放冒烟。
+
 ## 行情數據與市值/成交額歸一（P2b）
 
 資本動作與 NDR 簡報默認會抓取港交所官方每日行情，把「募資額」「回購金額」換算成佔市值比例和當日成交額倍數：

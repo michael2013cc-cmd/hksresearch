@@ -113,3 +113,83 @@ def test_latest_fact_respects_cutoff_and_missing_keys(tmp_path):
     assert store.latest_fact("00700", "buyback.shares") is None
     assert store.latest_fact("09988", "shares.end") is None
     store.close()
+
+
+def _trading_status_result(news_id: str, code: str, status: str) -> AnalyzerResult:
+    fact = AnalyzerFact(key="status", value=status, evidence=Evidence(page=1, quote="q"))
+    event = AnalyzerEvent(
+        family="trading_status",
+        type=status,
+        code=code,
+        news_id=news_id,
+        summary=f"{status}",
+        facts=[fact],
+    )
+    return AnalyzerResult(analyzer="trading_status", events=[event])
+
+
+def _ndr_family_result(news_id: str, code: str) -> AnalyzerResult:
+    fact = AnalyzerFact(key="dps", value="0.56", evidence=Evidence(page=1, quote="q"))
+    event = AnalyzerEvent(
+        family="dividend",
+        type="中期",
+        code=code,
+        news_id=news_id,
+        summary="宣派股息",
+        facts=[fact],
+    )
+    return AnalyzerResult(analyzer="dividend", events=[event])
+
+
+def test_populate_day_links_resumption_to_suspension(tmp_path):
+    store = EventStore(tmp_path / "events.db")
+    # 10-28 停牌，10-30 复牌 → 跨天链
+    store.add_result(_announcement("s1", "00700", 28),
+                     _trading_status_result("s1", "00700", "停牌"))
+    store.add_result(_announcement("r1", "00700", 30),
+                     _trading_status_result("r1", "00700", "復牌"))
+    store.add_result(_announcement("r2", "09988", 30),
+                     _trading_status_result("r2", "09988", "復牌"))  # 无前期停牌
+
+    added = store.populate_day_links("2026-10-30")
+    assert added == 1
+    rows = store.conn.execute(
+        "SELECT from_event, to_event, type FROM links WHERE type='resumes'"
+    ).fetchall()
+    assert len(rows) == 1
+    assert rows[0]["from_event"].startswith("r1")
+    assert rows[0]["to_event"].startswith("s1")
+    # 幂等：重跑不新增
+    assert store.populate_day_links("2026-10-30") == 0
+    store.close()
+
+
+def test_populate_day_links_revision_chain(tmp_path):
+    store = EventStore(tmp_path / "events.db")
+    original = _announcement("o1", "00700", 30)
+    revised = _announcement("v1", "00700", 30)
+    revised.title = revised.title + "（經修訂）"
+    revised.is_revision = True
+    revised.revision_of = "o1"
+    store.add_result(original, _ndr_family_result("o1", "00700"))
+    store.add_result(revised, _ndr_family_result("v1", "00700"))
+
+    added = store.populate_day_links("2026-10-30")
+    rows = store.conn.execute(
+        "SELECT from_event, to_event, type FROM links WHERE type='revises'"
+    ).fetchall()
+    assert added >= 1 and len(rows) >= 1
+    assert rows[0]["to_event"] == "o1"
+    store.close()
+
+
+def test_run_log_roundtrip(tmp_path):
+    store = EventStore(tmp_path / "events.db")
+    store.log_run("2026-10-30", started_at="2026-10-30T22:00:00",
+                  finished_at="2026-10-30T22:05:00",
+                  counts={"digest": 3}, errors=["dividend: timeout"])
+    run = store.latest_run("2026-10-30")
+    assert run is not None
+    assert run["counts"] == {"digest": 3}
+    assert run["errors"] == ["dividend: timeout"]
+    store.close()

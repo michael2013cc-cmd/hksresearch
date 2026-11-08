@@ -238,3 +238,80 @@ class EventStore:
 
     def count_documents(self) -> int:
         return int(self.conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0])
+
+    # ---- links（P5）：修订版挂链、停牌→复牌跨天关联 ----
+
+    def add_link(self, from_event: str, to_event: str, link_type: str) -> bool:
+        cursor = self.conn.execute(
+            "INSERT OR IGNORE INTO links (from_event, to_event, type) VALUES (?, ?, ?)",
+            (from_event, to_event, link_type),
+        )
+        return cursor.rowcount > 0
+
+    def populate_day_links(self, day: str) -> int:
+        """为当日事件补链：修订版→原公告（revises）、復牌→最近停牌（resumes）。幂等。"""
+        added = 0
+
+        revisions = self.conn.execute(
+            "SELECT news_id, revision_of FROM documents "
+            "WHERE is_revision = 1 AND revision_of IS NOT NULL "
+            "AND substr(published_at, 1, 10) = ?",
+            (day,),
+        ).fetchall()
+        for row in revisions:
+            events = self.conn.execute(
+                "SELECT event_id FROM events WHERE news_id = ?", (row["news_id"],)
+            ).fetchall()
+            for event in events:
+                added += self.add_link(event["event_id"], row["revision_of"], "revises")
+
+        resumptions = self.conn.execute(
+            "SELECT e.event_id, e.code FROM events e "
+            "JOIN documents d ON d.news_id = e.news_id "
+            "WHERE e.family = 'trading_status' AND e.type = '復牌' "
+            "AND substr(d.published_at, 1, 10) = ?",
+            (day,),
+        ).fetchall()
+        for row in resumptions:
+            prior = self.conn.execute(
+                "SELECT e.event_id FROM events e "
+                "JOIN documents d ON d.news_id = e.news_id "
+                "WHERE e.code = ? AND e.family = 'trading_status' "
+                "AND e.type IN ('停牌', '短暫停牌', '繼續停牌') "
+                "AND substr(d.published_at, 1, 10) < ? "
+                "ORDER BY d.published_at DESC, e.event_id DESC LIMIT 1",
+                (row["code"], day),
+            ).fetchone()
+            if prior:
+                added += self.add_link(row["event_id"], prior["event_id"], "resumes")
+
+        self.conn.commit()
+        return added
+
+    # ---- runs（P5）：全链路运行日志 ----
+
+    def log_run(self, report_date: str, started_at: str, finished_at: str,
+                counts: dict, errors: list[str]) -> str:
+        run_id = f"{report_date}-{datetime.now().strftime('%H%M%S')}"
+        self.conn.execute(
+            "INSERT OR REPLACE INTO runs "
+            "(run_id, report_date, window_from, started_at, finished_at, counts, errors) "
+            "VALUES (?, ?, NULL, ?, ?, ?, ?)",
+            (run_id, report_date, started_at, finished_at,
+             json.dumps(counts, ensure_ascii=False),
+             json.dumps(errors, ensure_ascii=False)),
+        )
+        self.conn.commit()
+        return run_id
+
+    def latest_run(self, report_date: str) -> dict | None:
+        row = self.conn.execute(
+            "SELECT * FROM runs WHERE report_date = ? ORDER BY started_at DESC LIMIT 1",
+            (report_date,),
+        ).fetchone()
+        if row is None:
+            return None
+        run = dict(row)
+        run["counts"] = json.loads(run["counts"])
+        run["errors"] = json.loads(run["errors"])
+        return run

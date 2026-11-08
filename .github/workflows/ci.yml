@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dependencies
+        run: pip install httpx pydantic PyYAML pymupdf pytest
+      - name: Secret scan (diff)
+        run: |
+          git fetch --depth=2 origin master || true
+          (git diff origin/master -- . 2>/dev/null || true) | grep -nE "sk-[A-Za-z0-9_-]{10,}" && {
+            echo "::error::possible API key in diff"; exit 1; } || echo "no key"
+      - name: Run tests (offline)
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python -m pytest tests
+      - name: Offline replay smoke (fixture)
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python -m hkexradar.run --date 2026-09-08 --offline data/fixtures/2026-09-08.json --no-pdf --no-llm

@@ -63,6 +63,11 @@ PYTHONPATH=. python scripts/dividend_analysis.py --date 2026-10-30
 # 只分析业绩/盈警（盈警 P0、同比 ±30%、扭亏）
 PYTHONPATH=. python scripts/results_analysis.py --date 2026-10-30
 
+# 一条命令跑完全链路 + 跨族大事记 + 事件库备份
+python scripts/run_daily.py --date 2026-10-30
+PYTHONPATH=. python scripts/daily_digest.py --date 2026-10-30       # 跨族大事记
+PYTHONPATH=. python scripts/unclassified_report.py --date 2026-10-30 # 未路由公告清单
+
 # 不联网/不取行情（市值、成交额列留空）
 PYTHONPATH=. python scripts/capital_analysis.py --date 2026-10-30 --no-market
 PYTHONPATH=. python scripts/ndr_analysis.py --date 2026-10-30 --no-market
@@ -79,6 +84,7 @@ PYTHONPATH=. python scripts/ndr_analysis.py --date 2026-10-30 --no-market
 - `reports/YYYY-MM-DD-trading.md`：交易简报（P0 非常重大 / P1 主要+关连 / P2 须予披露+持续关连+理财，含代价、标的比例、支付方式）。
 - `reports/YYYY-MM-DD-dividend.md`：股息简报（P1 削减告警 / 特别分派 / 例行宣派，含每股股息、除净日、派发日、股息率）。
 - `reports/YYYY-MM-DD-results.md`：业绩简报（P0 盈警 / P1 盈喜+同比±30%+扭亏 / P2 例行，含收入、溢利、单位与同比口径）。
+- `reports/YYYY-MM-DD-digest.md`：跨族大事记（七族合并、主族优先级排序、P0/P1 标记、兜底清单）。
 - `data/events.db`：事件库（documents / events / facts / links）。
 - `data/cache/market/quotes-YYYY-MM-DD.json`：当日行情缓存，删掉可强制刷新。
 

@@ -8,3 +8,5 @@ data/events.db-shm
 reports/*.md
 reports/*.json
 config/settings.yaml
+data/backup/
+data/unclassified/

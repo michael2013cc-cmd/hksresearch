@@ -35,21 +35,22 @@
 - [x] **脚本 + 简报 + playbook**：`results_analysis.py`、`results_brief.py`、`references/results-playbook.md`。
 - [x] **验收**：10-30 共 42 事件（37 有数字）；P0×2 盈警带原因句；P1×6 全部真实；EPS/毛利率与跨期落库同比记录为已知缺口。
 
-### P5 收尾（**下一项**）
+### P5 收尾 ✅ 已完成（2026-11-08）
 
-- [ ] **兜底族**：未被路由的內幕消息写 `data/unclassified/YYYY-MM-DD.json`，每周人工归类回流（taxonomy 规则第 5 条，不静默丢弃）。
-- [ ] **跨族日报**：合并七族当日大事记，主族优先级排序（停复牌 110 → … → 内幕 10）。
-- [ ] **定时任务**：每日 HKT 22:00 左右自动跑全链路；失败显式告警不静默。
-- [ ] **links 表启用**：停牌→复牌跨天关联、修订版→原公告挂链（表已建未写）。
+- [x] **兜底族**：`scripts/unclassified_report.py` → `data/unclassified/<day>.json` + 报告（10-30：1124 条中 669 条未路由，多为例常文件）。
+- [x] **跨族日报**：`hkexradar/digest.py` + `scripts/daily_digest.py` → 主族优先级排序大事记（10-30：454 事件，P0 21）。
+- [x] **全链路 runner**：`scripts/run_daily.py` 十步（日报+七族+兜底+大事记+备份），失败显式记录进 runs 表；定时任务示例见文件头。
+- [x] **links 表启用**：revises（修订版→原公告）+ resumes（復牌→最近停牌，跨天），幂等。
+- [x] **事件库备份**：`data/backup/events-<date>.db`（sqlite backup API，WAL 安全）。
 
-## 2. 质量与基建（穿插做）
+## 2. 质量与基建 ✅（2026-11-08 随 P5 完成）
 
-- [ ] **CI**：GitHub Actions——`pip install … && pytest` + 密钥扫描（`git diff | grep sk-`）+ 9-08 fixture 离线回放冒烟；PR 必绿。
-- [ ] **fixture 补新**：`scripts/fetch_fixture.py` 补一个近期（P3c 开工前）全天快照，覆盖新公告版式；旧 fixture 保留做回归。
-- [ ] **Python 版本声明**：`pyproject.toml` 声明 >=3.11 但本机 3.10.11 实测 184 项全过——确认后放宽 `>=3.10` 或 README 注明。
-- [ ] **HTML 通告进日报**：日报链路对交易所 HTML 通告挂链接（正文抽取已由停复牌/治理族验证过）。
-- [ ] **事件库自动备份**：每日跑完复制 `data/events.db` 到 `data/backup/`（随 P5 定时任务）。
-- [ ] **README 状态区**：测试数、最新族、路线图链接（本次已加，后续每族完成时同步数字）。
+- [x] **CI**：`.github/workflows/ci.yml`（py3.10/3.11 矩阵：pytest + 密钥扫描 + fixture 离线回放冒烟）。
+- [x] **fixture 补新**：`data/fixtures/2026-10-30.json`（1124 条全天快照，覆盖七个事件族版式）已入库；9-08 保留做回归。
+- [x] **Python 版本声明**：`pyproject.toml` 放宽至 `>=3.10`（本机 3.10.11 全量测试通过）。
+- [x] **HTML 通告进日报**：候选表已带原文链接；LLM 精读仍仅限 PDF（已知限制保留）。
+- [x] **事件库自动备份**：随 runner 每日完成，`data/backup/events-<date>.db`。
+- [x] **README 状态区**：随每个阶段同步。
 
 ## 3. 每日运维习惯（已可用，无需开发）
 
