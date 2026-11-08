@@ -19,15 +19,22 @@ _ISSUANCE = {"配售/認購", "供股", "股份計劃發行", "以股代息", "�
 _NON_DILUTIVE = {"內資股轉H股", "股份合併/資本重組"}
 
 
-def attach_market(rows: list[dict], quotes: Mapping[str, Quote]) -> list[dict]:
+def attach_market(rows: list[dict], quotes: Mapping[str, Quote],
+                  adv: Mapping[str, float] | None = None) -> list[dict]:
     for row in rows:
         quote = quotes.get(str(row.get("code", "")).zfill(5))
         cap = market_cap(quote, row.get("end_shares")) if quote else None
         amount = (row.get("buyback_amounts") or {}).get("HKD")
+        code = str(row.get("code", "")).zfill(5)
         row["market_cap"] = cap
         row["buyback_to_cap"] = amount / cap * 100 if amount and cap else None
         row["buyback_to_turnover"] = (
             amount / quote.turnover if amount and quote is not None and quote.turnover else None
+        )
+        # 当日成交额 / 20 日 ADV：识别「当日明显放量」的市场异动。
+        row["turnover_to_adv"] = (
+            quote.turnover / adv[code]
+            if quote is not None and quote.turnover and adv and adv.get(code) else None
         )
     return rows
 
@@ -129,11 +136,14 @@ def render_brief(rows: list[dict], alerts: list[dict], stats: dict, generated_at
     p1 = [alert for alert in alerts if alert["level"] == "P1"]
 
     lines = [f"# 翌日披露報表決策簡報 · {day}", ""]
-    market_note = (
-        "回購金額另按當日收市價推算市值與成交額歸一；未做 20 日 ADV。"
-        if stats.get("market_quotes") else
-        "尚未接入市值/成交額，比例只按股本計算。"
-    )
+    if stats.get("market_quotes"):
+        market_note = (
+            "回購金額另按當日收市價推算市值與成交額歸一；"
+            + ("當日成交額/ADV 倍數按 20 日 ADV（截至前一日）計。"
+               if stats.get("adv_days") else "未做 20 日 ADV。")
+        )
+    else:
+        market_note = "尚未接入市值/成交額，比例只按股本計算。"
     lines.append(
         f"> 共 {stats.get('total', len(rows))} 份；P0 {len(p0)} 條、P1 {len(p1)} 條。"
         + market_note
@@ -170,6 +180,8 @@ def render_brief(rows: list[dict], alerts: list[dict], stats: dict, generated_at
             impact += f"，佔市值 {row['buyback_to_cap']:.2f}%"
         if row.get("buyback_to_turnover") is not None:
             impact += f"，成交額 {row['buyback_to_turnover']:.1f}x"
+        if row.get("turnover_to_adv") is not None:
+            impact += f"，當日成交額/ADV {row['turnover_to_adv']:.1f}x"
         lines.append(
             f"- {row['time']} {row['code']} {row['name']}："
             f"{row['buyback_shares']:,} 股（{money}{impact}）"
@@ -201,6 +213,12 @@ def render_brief(rows: list[dict], alerts: list[dict], stats: dict, generated_at
         lines.append("- 行情：未接入，回購未按市值/成交額歸一。")
     if stats.get("market_error"):
         lines.append(f"- 行情抓取失敗：{stats['market_error']}")
+    if stats.get("adv_days"):
+        missing = stats.get("adv_missing") or 0
+        lines.append(
+            f"- 20 日 ADV（截至前一日）：取得 {stats['adv_days']} 個交易日報價"
+            + (f"，缺 {missing} 個工作日（假日或抓取失敗）。" if missing else "。")
+        )
     lines.append("- 口徑：P0/P1 由 config/analyzers/ndr.yaml 閾值觸發；比例按公告股本計算。")
     lines.append("")
     return "\n".join(lines)

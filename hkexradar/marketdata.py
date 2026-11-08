@@ -3,10 +3,12 @@ from __future__ import annotations
 import html as html_lib
 import json
 import re
+from collections.abc import Mapping
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, fields
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
-from typing import Iterable, Mapping, Sequence
+from typing import Iterable, Sequence
 
 import httpx
 
@@ -189,3 +191,69 @@ def average_turnover(history: Iterable[Mapping[str, Quote]], code: str,
         if len(values) >= days:
             break
     return sum(values) / len(values) if values else None
+
+
+def adv_window(day: date, calendar_days: int = 45) -> tuple[date, date]:
+    """20 日 ADV 的抓取窗口：[分析日 - 45 日历日, 分析日前一日]。
+
+    45 个日历日约 32 个工作日，足以覆盖 20 个交易日并容忍长假；
+    明确不含分析日当天——「当日成交额 / ADV」才是异动倍数。
+    """
+    end = day - timedelta(days=1)
+    start = day - timedelta(days=calendar_days)
+    return start, end
+
+
+def adv_turnover(history: Mapping[str, Mapping[str, Quote]]
+                 | Iterable[Mapping[str, Quote]], code: str, days: int = 20) -> float | None:
+    """20 日平均成交额；history 支持「日期→当日报价」映射（自动按日期排序）。"""
+    if isinstance(history, Mapping):
+        day_quotes_list = [history[key] for key in sorted(history)]
+    else:
+        day_quotes_list = list(history)
+    return average_turnover(day_quotes_list, code, days)
+
+
+def fetch_history(start: date, end: date, cache_dir: Path, *,
+                  client: httpx.Client | None = None, timeout: float = 60.0,
+                  max_workers: int = 8) -> tuple[dict[str, dict[str, Quote]], list[str]]:
+    """按日历日抓取 [start, end] 的官方行情（周末永不交易，直接跳过）。
+
+    返回 (日期 ISO → 当日报价映射, 抓取失败日期列表)；失败只降级单日，不抛错。
+    映射按日期升序插入，可直接喂给 adv_turnover()。缓存日不发请求。
+    """
+    days = [current for i in range((end - start).days + 1)
+            if (current := start + timedelta(days=i)).weekday() < 5]
+    if not days:
+        return {}, []
+
+    owns_client = client is None
+    client = client or httpx.Client(
+        headers={"User-Agent": "Mozilla/5.0 (compatible; hkexradar/0.1)"},
+        timeout=timeout,
+        follow_redirects=True,
+    )
+    try:
+        def fetch_one(target: date) -> tuple[date, dict[str, Quote] | None]:
+            try:
+                return target, fetch_day(target, cache_dir, client=client, timeout=timeout)
+            except Exception:  # noqa: BLE001 - 单日失败只降级该日
+                return target, None
+
+        if max_workers > 1 and len(days) > 1:
+            with ThreadPoolExecutor(max_workers=max_workers) as pool:
+                results = list(pool.map(fetch_one, days))
+        else:
+            results = [fetch_one(day) for day in days]
+    finally:
+        if owns_client:
+            client.close()
+
+    history: dict[str, dict[str, Quote]] = {}
+    missing: list[str] = []
+    for target, quotes in results:
+        if quotes is None:
+            missing.append(target.isoformat())
+        else:
+            history[target.isoformat()] = quotes
+    return history, missing

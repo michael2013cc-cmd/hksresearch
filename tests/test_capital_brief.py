@@ -137,6 +137,44 @@ def test_attach_market_computes_cap_and_scaled_amounts():
     assert row["amount_to_turnover"] == pytest.approx(15.81, abs=0.01)
 
 
+def test_attach_market_computes_amount_to_adv():
+    row = _row(code="03708", net=14_232_000, derived_shares=727_230_483)
+    quiet = _row(code="00001", net=1_000_000, derived_shares=1_000_000)
+    quotes = {
+        "03708": Quote(code="03708", name="世界數字經濟產業", currency="HKD",
+                       prev_close=0.18, close=0.182, high=0.19, low=0.17,
+                       shares_traded=5_000_000, turnover=900_000.0),
+    }
+    adv = {"03708": 500_000.0, "00001": 200_000.0}
+
+    attach_market([row, quiet], quotes, adv=adv)
+
+    assert row["amount_to_adv"] == pytest.approx(28.46, abs=0.01)  # 1423.2 万 / 50 万
+    assert quiet["amount_to_adv"] == pytest.approx(5.0)  # 募资额/ADV 不依赖当日行情（当日停牌也有意义）
+
+    # 不传 ADV（--no-market 或缺历史）时行为与旧版一致
+    bare = _row(code="03708", net=14_232_000, derived_shares=727_230_483)
+    attach_market([bare], quotes)
+    assert bare["amount_to_adv"] is None
+
+
+def test_render_table_includes_adv_column():
+    row = _row(code="03708", net=14_232_000, derived_shares=727_230_483,
+               type="配售/認購完成", market_cap=132_355_948.0, net_to_cap=10.75,
+               amount_to_turnover=15.81, amount_to_adv=28.46)
+    alerts = build_alerts([row], {"dilution_p0_pct": 10, "dilution_p1_pct": 5,
+                                  "rights_low_acceptance_pct": 90})
+
+    text = render_brief([row], alerts, {"total": 1, "text_failures": [],
+                                        "market_quotes": 17_102, "adv_days": 20,
+                                        "adv_missing": 1},
+                        datetime(2026, 10, 30, 21, 0))
+
+    assert "募資/ADV(倍)" in text
+    assert "28.5x" in text
+    assert "20 日 ADV（截至前一日）" in text
+
+
 def test_attach_market_prefers_reported_outstanding_shares():
     row = _row(code="08659", net=11_960_000, shares_outstanding=823_331_036,
                derived_shares=821_358_980)

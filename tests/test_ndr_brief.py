@@ -1,5 +1,7 @@
 from datetime import datetime
 
+import pytest
+
 from hkexradar.marketdata import Quote
 from hkexradar.ndr_brief import attach_market, build_alerts, render_brief
 
@@ -107,6 +109,44 @@ def test_attach_market_scales_buyback_by_cap_and_turnover():
     assert row["market_cap"] == 2_000_000_000
     assert row["buyback_to_cap"] == 5.0
     assert row["buyback_to_turnover"] == 2.0
+
+
+def test_attach_market_computes_turnover_to_adv():
+    row = _row(code="01378", end_shares=1_000_000_000, buyback_shares=30_000_000)
+    quiet = _row(code="00001", end_shares=1_000_000_000)
+    no_turnover = _row(code="00033", end_shares=1_000_000_000)
+    unknown_code = _row(code="09999", end_shares=1_000_000_000)
+    quotes = {
+        "01378": Quote(code="01378", name="CHINAHONGQIAO", currency="HKD",
+                       prev_close=1.98, close=2.0, high=2.05, low=1.95,
+                       shares_traded=25_000_000, turnover=50_000_000.0),
+        "00001": Quote(code="00001", name="QUIET", currency="HKD",
+                       prev_close=1.0, close=1.0, high=1.0, low=1.0,
+                       shares_traded=None, turnover=None),
+    }
+    adv = {"01378": 10_000_000.0, "00001": 5_000_000.0}
+
+    attach_market([row, quiet, no_turnover, unknown_code], quotes, adv=adv)
+
+    assert row["turnover_to_adv"] == pytest.approx(5.0)  # 当日成交额 5000 万 / ADV 1000 万
+    assert quiet["turnover_to_adv"] is None  # 当日无成交（停牌等），不做除法
+    assert no_turnover["turnover_to_adv"] is None  # ADV 表无此代码
+    assert unknown_code["turnover_to_adv"] is None
+
+
+def test_render_brief_notes_adv_normalization():
+    row = _row(code="01378", end_shares=1_000_000_000, buyback_shares=30_000_000,
+               buyback_amounts={"HKD": 100_000_000}, market_cap=2_000_000_000,
+               buyback_to_cap=5.0, buyback_to_turnover=2.0, turnover_to_adv=5.0)
+    alerts = build_alerts([row], THRESHOLDS)
+
+    text = render_brief([row], alerts, {"total": 1, "text_failures": [],
+                                        "market_quotes": 17_102, "adv_days": 20,
+                                        "adv_missing": 2},
+                        datetime(2026, 10, 30, 21, 0))
+
+    assert "當日成交額/ADV 5.0x" in text
+    assert "20 日 ADV" in text and "缺 2 個工作日" in text
 
 
 def test_render_brief_shows_buyback_market_impact():

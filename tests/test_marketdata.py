@@ -4,8 +4,11 @@ import pytest
 
 from hkexradar.marketdata import (
     Quote,
+    adv_turnover,
+    adv_window,
     average_turnover,
     fetch_day,
+    fetch_history,
     load_cache,
     market_cap,
     parse_quotations,
@@ -166,3 +169,85 @@ def test_fetch_day_merges_boards_and_uses_cache(tmp_path):
     again = fetch_day(date(2026, 10, 30), tmp_path, client=client)
     assert len(client.urls) == 2
     assert again["08403"] == quotes["08403"]
+
+
+class _FailingClient:
+    """全部请求失败，用于验证缺日降级与周末跳过。"""
+
+    def __init__(self):
+        self.urls: list[str] = []
+
+    def get(self, url: str):
+        self.urls.append(url)
+        raise ConnectionError("offline")
+
+
+def test_fetch_history_first_call_uses_network_second_all_cached(tmp_path):
+    client = _Client()
+
+    history, missing = fetch_history(
+        date(2026, 10, 26), date(2026, 10, 30), tmp_path, client=client, max_workers=1
+    )
+    assert set(history) == {f"2026-10-{day}" for day in range(26, 31)}
+    assert missing == []
+    assert len(client.urls) == 10  # 5 个交易日 × 主板/GEM
+    assert history["2026-10-30"]["08403"].close == 4.0
+
+    history2, missing2 = fetch_history(
+        date(2026, 10, 26), date(2026, 10, 30), tmp_path, client=client, max_workers=1
+    )
+    assert len(client.urls) == 10  # 二次全走缓存，无新请求
+    assert set(history2) == set(history)
+    assert missing2 == []
+
+
+def test_fetch_history_skips_weekends_and_records_missing(tmp_path):
+    # 2026-10-30（周五）到 2026-11-02（周一）：周末 10-31/11-01 不该发起请求
+    client = _FailingClient()
+
+    history, missing = fetch_history(
+        date(2026, 10, 30), date(2026, 11, 2), tmp_path, client=client, max_workers=1
+    )
+    assert history == {}
+    assert missing == ["2026-10-30", "2026-11-02"]
+    requested = {url.rsplit("/", 1)[-1] for url in client.urls}
+    # 失败日在主板 URL 即抛错，GEM 不再请求；关键是周末两日完全没被碰
+    assert requested == {"d261030e.htm", "d261102e.htm"}
+
+
+def test_fetch_history_missing_does_not_poison_cached_days(tmp_path):
+    good = _Client()
+    history, _ = fetch_history(
+        date(2026, 10, 29), date(2026, 10, 30), tmp_path, client=good, max_workers=1
+    )
+    assert set(history) == {"2026-10-29", "2026-10-30"}
+
+    # 扩窗一天：缓存日不发请求，新增日失败只影响自己
+    flaky = _FailingClient()
+    history2, missing = fetch_history(
+        date(2026, 10, 28), date(2026, 10, 30), tmp_path, client=flaky, max_workers=1
+    )
+    assert set(history2) == {"2026-10-29", "2026-10-30"}
+    assert missing == ["2026-10-28"]
+
+
+def test_adv_window_excludes_analysis_day_and_spans_45_calendar_days():
+    start, end = adv_window(date(2026, 10, 30))
+    assert end == date(2026, 10, 29)
+    assert start == date(2026, 9, 15)
+    assert (end - start).days == 44
+
+
+def test_adv_turnover_sorts_history_by_date_and_uses_newest_days():
+    def day(iso: str, turnover: float):
+        return iso, {"00001": Quote(code="00001", name="CKH", currency="HKD",
+                                    prev_close=1.0, close=1.0, high=1.0, low=1.0,
+                                    shares_traded=None, turnover=turnover)}
+
+    # 刻意乱序：最近的两天是 300/500，最旧 100 不应计入
+    history = dict([day("2026-10-26", 100.0), day("2026-10-30", 500.0),
+                    day("2026-10-29", 300.0)])
+
+    assert adv_turnover(history, "00001", days=2) == pytest.approx(400.0)
+    assert adv_turnover(history, "00001", days=3) == pytest.approx(300.0)
+    assert adv_turnover(history, "00700") is None

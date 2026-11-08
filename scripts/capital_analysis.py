@@ -15,7 +15,7 @@ from hkexradar.capital_brief import (
     shares_for_market,
 )
 from hkexradar.collector import load_snapshot, parse_payload
-from hkexradar.marketdata import fetch_day
+from hkexradar.marketdata import adv_turnover, adv_window, fetch_day, fetch_history
 from hkexradar.normalizer import normalize_all
 from hkexradar.pdf import download_pdf, extract_pages, extract_text, pdf_filename
 from hkexradar.store import EventStore
@@ -139,14 +139,26 @@ def main() -> int:
 
     rows, stats = analyse(day)
     quotes = {}
+    adv: dict[str, float] = {}
+    history: dict = {}
     market_error = ""
     if not args.no_market:
         try:
             quotes = fetch_day(date.fromisoformat(day), ROOT / "data" / "cache" / "market")
         except Exception as exc:  # noqa: BLE001 - 行情失败不应中断公告分析
             market_error = str(exc)
-    attach_market(rows, quotes)
+        try:
+            start, end = adv_window(date.fromisoformat(day))
+            history, missing = fetch_history(start, end, ROOT / "data" / "cache" / "market")
+            stats["adv_missing"] = len(missing)
+            codes = {str(row.get("code", "")).zfill(5) for row in rows}
+            adv = {code: value for code in codes
+                   if (value := adv_turnover(history, code)) is not None}
+        except Exception as exc:  # noqa: BLE001 - ADV 失败只影响归一列，显式并入行情错误
+            market_error = f"{market_error}; adv: {exc}".strip("; ")
+    attach_market(rows, quotes, adv=adv)
     stats["market_quotes"] = len(quotes)
+    stats["adv_days"] = len(history)
     stats["market_matched"] = sum(1 for row in rows if row.get("close") is not None)
     stats["market_error"] = market_error
 
