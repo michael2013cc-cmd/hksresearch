@@ -6,9 +6,9 @@
 
 ## 项目状态（2026-11-08）
 
-- 测试 **253 passed**（全离线，1 秒级）｜ 最新：P4 业绩事件族
+- 测试 **270 passed**（全离线，1 秒级）｜ 最新：P5 收尾（跨族大事记 + 一键全链路 + 可视化仪表盘）
 - **七个事件族全部实现**：NDR、资本动作、停复牌（P3a）、治理（P3b）、交易/关连（P3c）、股息（P3d）、业绩/盈警（P4）+ 20 日 ADV 归一（P2c）+ 全市场日报
-- 下一项：**P5（收尾：兜底族 + 跨族日报 + 定时任务）**
+- 日常一条命令：`python scripts/run_daily.py --date <day>`；可视化：`python scripts/dashboard.py`
 - 路线图：[docs/ROADMAP.md](docs/ROADMAP.md) ｜ 待办清单：[TODO.md](TODO.md)
 
 ## 安装
