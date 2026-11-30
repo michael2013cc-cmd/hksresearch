@@ -11,3 +11,5 @@ config/settings.yaml
 data/backup/
 data/unclassified/
 =3.10
+_ci.json
+_probe.txt
